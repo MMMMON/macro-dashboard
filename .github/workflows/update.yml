@@ -54,8 +54,10 @@ jobs:
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           MACROMICRO_API_KEY: ${{ secrets.MACROMICRO_API_KEY }}
-          SKIP_MACROMICRO_OIS: "1"
-          SKIP_CME_TERM_SOFR: "1"
+          # MacroMicro OIS and CME Term SOFR are attempted on every run: when
+          # their licensed credentials are absent the failure is recorded in
+          # data.json (message field) and flagged by the freshness audit,
+          # instead of silently reusing cached values.
           # Optional reviewed public SR3-settlement export. When absent, the
           # updater uses delayed Yahoo CME quotes as a clearly labelled proxy.
           CME_SR3_FORWARD_URL: ${{ secrets.CME_SR3_FORWARD_URL }}

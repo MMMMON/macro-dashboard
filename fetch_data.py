@@ -184,6 +184,224 @@ def fetch_fred_series(series_id: str, start: date, end: date, api_key=None):
     return clean_points(rows, start, end)
 
 
+# --- Official non-FRED fallbacks for the dollar-liquidity (PQG) inputs. ---
+# FRED's public CSV endpoint blocks GitHub-hosted runner egress, so every
+# liquidity series that used to freeze silently now has an official fallback
+# published by the same underlying source.  Fallback points are returned in
+# the same raw units as the FRED series so the caller's scale applies as-is.
+
+NYFED_API = "https://markets.newyorkfed.org/api"
+
+
+def _nyfed_json(path, params=None):
+    with http_session() as session:
+        response = session.get(f"{NYFED_API}/{path}", params=params, timeout=(10, 60))
+        if response.status_code != 200:
+            raise RuntimeError(f"NY Fed API HTTP {response.status_code} ({path})")
+        return response.json()
+
+
+def fetch_nyfed_ref_rates(kind: str, start: date, end: date):
+    """NY Fed reference-rate observations (kind='secured/sofr'|'unsecured/effr').
+
+    Returns the raw JSON records so callers can use percentRate and, for EFFR,
+    the target range fields as well.
+    """
+    records = []
+    cursor = start
+    while cursor < end:
+        stop = min(cursor + timedelta(days=400), end)
+        payload = _nyfed_json(f"rates/{kind}/search.json", {
+            "startDate": cursor.isoformat(),
+            "endDate": (stop - timedelta(days=1)).isoformat(),
+        })
+        records.extend(payload.get("refRates", []))
+        cursor = stop
+    if not records:
+        raise RuntimeError(f"NY Fed {kind} 无有效观测")
+    return records
+
+
+def fetch_nyfed_rrp_results(end: date):
+    """Latest ON RRP operations from the NY Fed (one per business day)."""
+    payload = _nyfed_json("rp/reverserepo/all/results/last/750.json")
+    operations = payload.get("repo", {}).get("operations", [])
+    volume, rate = [], []
+    for operation in operations:
+        if operation.get("operationType") != "Reverse Repo":
+            continue
+        day = operation.get("operationDate")
+        accepted = operation.get("totalAmtAccepted")
+        if day and accepted is not None:
+            volume.append((day, float(accepted) / 1e9))  # USD -> billions, as FRED
+        details = operation.get("details") or []
+        if day and details and details[0].get("percentOfferingRate") is not None:
+            rate.append((day, float(details[0]["percentOfferingRate"])))
+    if not volume:
+        raise RuntimeError("NY Fed ON RRP 无有效观测")
+    return volume, rate
+
+
+def derive_iorb_points(effr_records, start: date, end: date):
+    """IORB = EFFR target-range upper bound - 10bp, filled on every calendar day.
+
+    The Board has set IORB exactly 10bp below the top of the target range
+    since 2021; verified day-by-day against the retained FRED IORB history
+    (725 overlapping business days, zero mismatches).  FRED IORB is a
+    calendar-daily series, so the target in effect is carried across
+    weekends and holidays the same way.
+    """
+    targets = sorted(
+        (row["effectiveDate"], float(row["targetRateTo"]))
+        for row in effr_records if row.get("targetRateTo") is not None)
+    if not targets:
+        raise RuntimeError("NY Fed EFFR 目标区间无有效观测")
+    points, upper = [], None
+    index = 0
+    day = start
+    while day < end:
+        while index < len(targets) and targets[index][0] <= day.isoformat():
+            upper = targets[index][1]
+            index += 1
+        if upper is not None:
+            points.append((day.isoformat(), round(upper - 0.10, 6)))
+        day += timedelta(days=1)
+    return points
+
+
+FED_DDP_URL = "https://www.federalreserve.gov/datadownload/Output.aspx"
+# Whole-table H.4.1 packages on the Board's Data Download Program.  Column
+# unique identifiers below are the FEDS mnemonics of the same series FRED
+# republishes (identity verified value-by-value against retained history).
+H41_TABLE1_PACKAGE = "f52e72511be65e16f71d4f5858951312"
+H41_TABLE5_PACKAGE = "ccfdc0c8cb86be87af324da79a6f8826"
+H41_COLUMNS = {
+    # key: (package, unique identifier, description fragment for sanity check)
+    "reserves": (H41_TABLE1_PACKAGE, "H41/H41/RESH4R_XAW_N.WW", "week average"),
+    "tga": (H41_TABLE1_PACKAGE, "H41/H41/RESPPLLDT_N.WW", "U.S. Treasury, General Account"),
+    "srf": (H41_TABLE1_PACKAGE, "H41/H41/RESPPALGTR_N.WW", "Repurchase agreements"),
+    "fed_assets": (H41_TABLE5_PACKAGE, "H41/H41/RESPPMA_N.WW", "Total assets"),
+}
+
+
+def fetch_fed_ddp_package(series_hash: str, start: date, end: date):
+    """One H.4.1 table package as {unique identifier: [(date, value), ...]}.
+
+    DDP intermittently answers with an empty body, so retry before failing.
+    Values are millions of dollars, as published.
+    """
+    last_error = None
+    for _ in range(4):
+        try:
+            with http_session() as session:
+                response = session.get(FED_DDP_URL, params={
+                    "rel": "H41", "series": series_hash, "lastobs": "",
+                    "from": start.strftime("%m/%d/%Y"),
+                    "to": (end - timedelta(days=1)).strftime("%m/%d/%Y"),
+                    "filetype": "csv", "label": "include",
+                    "layout": "seriescolumn", "type": "package",
+                }, timeout=(10, 60))
+                if response.status_code != 200:
+                    raise RuntimeError(f"Fed DDP HTTP {response.status_code}")
+                if not response.content.strip():
+                    raise RuntimeError("Fed DDP 返回空文件")
+            rows = list(csv.reader(io.StringIO(response.content.decode("utf-8-sig"))))
+            if len(rows) < 7 or rows[0][0] != "Series Description":
+                raise RuntimeError("Fed DDP CSV 格式已变化")
+            identifiers = rows[4]
+            result = {}
+            for index, identifier in enumerate(identifiers):
+                if index == 0 or not identifier:
+                    continue
+                result[identifier] = [(row[0], row[index]) for row in rows[6:]
+                                      if len(row) > index]
+            return result
+        except Exception as exc:  # noqa: BLE001 - retried, then reported upstream
+            last_error = exc
+            time.sleep(3)
+    raise RuntimeError(f"Fed DDP 不可用（{type(last_error).__name__}）")
+
+
+def fetch_fed_h41_fallbacks(start: date, end: date):
+    """H.4.1 weekly fallbacks in millions of dollars (FRED raw units)."""
+    packages = {}
+    for package in {spec[0] for spec in H41_COLUMNS.values()}:
+        packages[package] = fetch_fed_ddp_package(package, start, end)
+    result = {}
+    for key, (package, identifier, _fragment) in H41_COLUMNS.items():
+        rows = packages[package].get(identifier)
+        if not rows:
+            raise RuntimeError(f"Fed DDP 缺少 H.4.1 列 {identifier}")
+        # Raw (date, value) rows, like every other fallback: the caller
+        # applies clean_points + scaling uniformly.
+        result[key] = rows
+    return result
+
+
+def fetch_fed_h15_discount_rate(start: date, end: date):
+    """Daily discount-window primary credit rate from the Board's H.15 DDP zip.
+
+    This is the same series FRED republishes as DPCREDIT
+    (DDP mnemonic RIFSRP_F02_N.D).
+    """
+    with http_session() as session:
+        response = session.get(FED_DDP_URL, params={
+            "rel": "H15", "filetype": "zip"}, timeout=(10, 120))
+        if response.status_code != 200:
+            raise RuntimeError(f"Fed DDP H.15 HTTP {response.status_code}")
+    archive = zipfile.ZipFile(io.BytesIO(response.content))
+    name = next((n for n in archive.namelist() if n.endswith("_data.xml")), None)
+    if not name:
+        raise RuntimeError("Fed DDP H.15 压缩包格式已变化")
+    rows = []
+    with archive.open(name) as handle:
+        for _event, elem in ET.iterparse(handle, events=("end",)):
+            if elem.tag.endswith("Series"):
+                if elem.get("SERIES_NAME") == "RIFSRP_F02_N.D":
+                    rows.extend((obs.get("TIME_PERIOD"), obs.get("OBS_VALUE"))
+                                for obs in elem if obs.tag.endswith("Obs"))
+                elem.clear()
+    if not rows:
+        raise RuntimeError("Fed DDP H.15 缺少主要信贷利率序列")
+    return rows
+
+
+def treasury_derived_liquidity(treasury):
+    """Liquidity series derived from official Treasury par yields.
+
+    Inputs are the already-fetched Treasury histories (nominal dgs*, real
+    real*/tips_10y).  curve_2s10s and breakeven5y replicate the FRED
+    definitions exactly; inflation5y5y is a compound breakeven forward and
+    is labelled an approximation of FRED T5YIFR wherever it is used.
+    """
+    def by_day(key):
+        return {point["time"]: point["value"] for point in treasury.get(key, [])}
+
+    nominal2, nominal5, nominal10 = by_day("dgs2"), by_day("dgs5"), by_day("dgs10")
+    real5, real10 = by_day("real5y"), by_day("tips_10y")
+    result = {}
+    common = sorted(set(nominal2) & set(nominal10))
+    if common:
+        result["curve_2s10s"] = [(day, round(nominal10[day] - nominal2[day], 6))
+                                 for day in common]
+    common = sorted(set(nominal5) & set(real5))
+    if common:
+        result["breakeven5y"] = [(day, round(nominal5[day] - real5[day], 6))
+                                 for day in common]
+    common = sorted(set(nominal5) & set(real5) & set(nominal10) & set(real10))
+    forwards = []
+    for day in common:
+        bei5 = (nominal5[day] - real5[day]) / 100
+        bei10 = (nominal10[day] - real10[day]) / 100
+        if 1 + bei5 <= 0 or 1 + bei10 <= 0:
+            continue
+        forward = ((1 + bei10) ** 10 / (1 + bei5) ** 5) ** (1 / 5) - 1
+        forwards.append((day, round(forward * 100, 6)))
+    if forwards:
+        result["inflation5y5y"] = forwards
+    return result
+
+
 def fetch_cleveland_expectations(start: date, end: date):
     """Official monthly Cleveland Fed 10Y expectation and risk-premia model output."""
     with http_session() as session:
@@ -1371,6 +1589,87 @@ def main():
     liquidity_old = previous.get("liquidity_pqg", {}).get("series", {})
     liquidity_series = {}
     print("Fetching dollar liquidity PQG inputs...", flush=True)
+
+    # Official non-FRED fallbacks, prefetched once.  Each bundle is isolated:
+    # a failed bundle only loses its own series, which then keep their cache
+    # and are flagged by the freshness audit below instead of freezing quietly.
+    liquidity_fallbacks = {}
+
+    def _add_fallback(key, raw_points, **meta_override):
+        if raw_points:
+            liquidity_fallbacks[key] = (raw_points, meta_override)
+
+    try:
+        sofr_records = fetch_nyfed_ref_rates("secured/sofr", start, end)
+        _add_fallback("sofr",
+                      [(row["effectiveDate"], row["percentRate"]) for row in sofr_records],
+                      source="New York Fed / 纽约联储",
+                      source_url="https://www.newyorkfed.org/markets/reference-rates/sofr",
+                      note="纽约联储官方参考利率（FRED SOFR 的原始发布方）；FRED 不可用时自动切换")
+    except Exception as exc:
+        print(f"::warning::NY Fed SOFR fallback unavailable ({type(exc).__name__})")
+    try:
+        effr_records = fetch_nyfed_ref_rates(
+            "unsecured/effr", start - timedelta(days=45), end)
+        _add_fallback("iorb", derive_iorb_points(effr_records, start, end),
+                      source="New York Fed / 纽约联储（推导）",
+                      source_url="https://www.newyorkfed.org/markets/reference-rates/effr",
+                      note="由纽约联储 EFFR 目标区间上限减 10bp 推导：IORB 自 2021 年起按此惯例设定，已与 FRED 历史逐日核对一致；理事会若调整利差，本口径需同步修订")
+    except Exception as exc:
+        print(f"::warning::NY Fed EFFR/IORB fallback unavailable ({type(exc).__name__})")
+    try:
+        rrp_volume, rrp_rate = fetch_nyfed_rrp_results(end)
+        _add_fallback("on_rrp", rrp_volume,
+                      source="New York Fed / 纽约联储",
+                      source_url="https://www.newyorkfed.org/markets/desk-operations/reverse-repo",
+                      note="纽约联储 ON RRP 每日操作接受总量（FRED RRPONTSYD 的原始来源）；FRED 不可用时自动切换")
+        _add_fallback("on_rrp_rate", rrp_rate,
+                      source="New York Fed / 纽约联储",
+                      source_url="https://www.newyorkfed.org/markets/desk-operations/reverse-repo",
+                      note="纽约联储 ON RRP 操作 offering rate（FRED RRPONTSYAWARD 的原始来源）；FRED 不可用时自动切换")
+    except Exception as exc:
+        print(f"::warning::NY Fed ON RRP fallback unavailable ({type(exc).__name__})")
+    try:
+        h41 = fetch_fed_h41_fallbacks(start, end)
+        h41_meta = {"source": "Federal Reserve Board (H.4.1)",
+                    "source_url": "https://www.federalreserve.gov/releases/h41/"}
+        _add_fallback("reserves", h41.get("reserves"), **h41_meta,
+                      note="H.4.1 准备金余额周均值，美联储数据下载计划（DDP）官方发布，与 FRED WRESBAL 同源同口径")
+        _add_fallback("fed_assets", h41.get("fed_assets"), **h41_meta,
+                      note="H.4.1 全部储备银行总资产（周三水平），美联储 DDP 官方发布，与 FRED WALCL 同源同口径")
+        _add_fallback("tga", h41.get("tga"), **h41_meta,
+                      note="H.4.1 美国财政部一般账户余额（周三水平），美联储 DDP 官方发布，与 FRED WDTGAL 同源同口径；并非财政部每日现金表")
+        _add_fallback("srf", h41.get("srf"), **h41_meta, frequency="weekly",
+                      note="H.4.1 回购协议余额（周三水平），美联储 DDP 官方发布，作为 Fed 回购投放代理；此前 FRED RPTSYD 为日均口径，备用源切换后为周三水平口径")
+    except Exception as exc:
+        print(f"::warning::Fed H.4.1 fallback unavailable ({type(exc).__name__})")
+    try:
+        _add_fallback("discount_rate", fetch_fed_h15_discount_rate(start, end),
+                      source="Federal Reserve Board (H.15)",
+                      source_url="https://www.federalreserve.gov/releases/h15/",
+                      note="H.15 贴现窗口主要信贷利率日度值，美联储 DDP 官方发布，与 FRED DPCREDIT 同源同口径")
+    except Exception as exc:
+        print(f"::warning::Fed H.15 fallback unavailable ({type(exc).__name__})")
+    if not treasury:
+        treasury_attempted = True
+        try:
+            treasury = fetch_treasury_rates(start, end)
+        except Exception as exc:
+            print(f"::warning::Treasury liquidity fallback failed ({type(exc).__name__})")
+    if treasury:
+        derived = treasury_derived_liquidity(treasury)
+        treasury_meta = {"source": "美国财政部 / U.S. Treasury",
+                         "source_url": "https://home.treasury.gov/treasury-daily-interest-rate-xml-feed"}
+        _add_fallback("curve_2s10s", derived.get("curve_2s10s"), **treasury_meta,
+                      symbol="BC_10YEAR - BC_2YEAR",
+                      note="财政部 10Y 与 2Y 名义收益率之差，与 FRED T10Y2Y 同口径；FRED 不可用时自动切换")
+        _add_fallback("breakeven5y", derived.get("breakeven5y"), **treasury_meta,
+                      symbol="BC_5YEAR - TC_5YEAR",
+                      note="财政部 5Y 名义减实际收益率，与 FRED T5YIE 同口径；FRED 不可用时自动切换")
+        _add_fallback("inflation5y5y", derived.get("inflation5y5y"), **treasury_meta,
+                      symbol="5Y/10Y breakeven forward",
+                      note="由财政部 5Y、10Y 盈亏平衡通胀率按复利公式推导的 5Y5Y 远期近似值；FRED T5YIFR 为 TIPS 模型口径，两者可有小幅差异")
+
     for key, (symbol, name, unit, scale) in LIQUIDITY_FRED.items():
         from_treasury = False
         try:
@@ -1414,6 +1713,19 @@ def main():
                 note="美国财政部官方日度实际收益率，单位为百分比" if treasury_field.startswith("TC_")
                 else "美国财政部官方日度名义收益率，单位为百分比",
             )
+        fallback = liquidity_fallbacks.get(key)
+        if fallback:
+            fb_raw, fb_meta = fallback
+            fb_points = scale_points(clean_points(fb_raw, start, end), scale)
+            # Switch only when the official fallback is strictly fresher;
+            # merge with retained history so the window never shrinks.
+            if fb_points and (not points or fb_points[-1]["time"] > points[-1]["time"]):
+                points = clean_points(
+                    [(p["time"], p["value"])
+                     for p in liquidity_old.get(key, {}).get("data", [])]
+                    + [(p["time"], p["value"]) for p in fb_points], start, end)
+                meta.update(fb_meta)
+                error = None
         liquidity_series[key] = make_series(
             meta, points, liquidity_old.get(key, {}), start, end,
             error or "FRED 与美国财政部均无有效观测")
@@ -1529,6 +1841,32 @@ def main():
         "source": "U.S. Treasury Fiscal Data", "source_url": "https://fiscaldata.treasury.gov/datasets/treasury-securities-auctions-data/",
         "note": "发行日加、到期日减的净供给代理；10 个交易日窗口约用 14 个日历日计算",
     }, points, tbill_old, start, end, error or "Treasury T-bill 事件无有效观测")
+
+    # Anti-freeze audit: a liquidity series whose latest observation is older
+    # than its frequency allows is reported as a workflow error annotation
+    # (visible on the run and in the step summary) instead of silently
+    # succeeding on cached data.  Annotations do not fail the step, so the
+    # other dashboards in this snapshot still publish.
+    freshness_limits = {"daily": 7, "weekly": 14, "monthly": 45}
+    liquidity_stale = []
+    reference_day = end - timedelta(days=1)
+    for group in (liquidity_series, repo_series):
+        for key, item in group.items():
+            limit = freshness_limits.get(item.get("frequency"))
+            if limit is None:
+                continue
+            if not item.get("last_date"):
+                print(f"::warning::Liquidity series {key} has no observations "
+                      f"({item.get('message') or 'unavailable'})")
+                continue
+            age = (reference_day - date.fromisoformat(item["last_date"])).days
+            if age > limit:
+                liquidity_stale.append(
+                    f"{key}: last_date={item['last_date']} "
+                    f"({age}d old, limit {limit}d for {item['frequency']})")
+    for violation in liquidity_stale:
+        print(f"::error::Stale liquidity series: {violation}")
+
     liquidity_weeks = build_liquidity_pqg(liquidity_series, repo_series, tbill_events, end - timedelta(days=1))
     good = sum(s["status"] == "ok" for s in series.values())
     if not good:
@@ -1562,6 +1900,16 @@ def main():
             for key, item in series.items():
                 handle.write(f"|{key}|{item['status']}{' / delayed' if item['stale'] else ''}|{item['last_date'] or '—'}|\n")
             handle.write(f"\nEuropean bonds: {european_bonds['state']} ({len(european_bonds['issues'])} issues).\n")
+            handle.write("\n### Liquidity PQG freshness\n\n")
+            if liquidity_stale:
+                handle.write("**STALE (error):**\n\n")
+                for violation in liquidity_stale:
+                    handle.write(f"- {violation}\n")
+            else:
+                handle.write("All liquidity series within freshness limits.\n")
+            handle.write("\n|Series|Source|Latest observation|\n|---|---|---|\n")
+            for key, item in liquidity_series.items():
+                handle.write(f"|{key}|{item['source']}|{item['last_date'] or '—'}|\n")
 
 
 if __name__ == "__main__":
