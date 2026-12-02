@@ -2,9 +2,11 @@ name: Update Rate Atlas
 
 on:
   schedule:
-    # Main update, aligned with Update macro data (same concurrency group
-    # serializes the two): evening run lands before 01:00 Berlin.
-    - cron: '30 22 * * 1-5'
+    # Main update, staggered behind Update macro data: all three writers
+    # share one concurrency group that keeps only a single pending run, so
+    # simultaneous starts can cancel each other. 23:20 UTC starts after the
+    # ~37 min main update has finished and still lands before 01:00 Berlin.
+    - cron: '20 23 * * 1-5'
   workflow_dispatch:
   push:
     branches: [main]

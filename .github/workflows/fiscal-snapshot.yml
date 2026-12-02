@@ -2,10 +2,11 @@ name: Update fiscal fallback snapshot
 
 on:
   schedule:
-    # Main update: evening ET fiscal releases (DTS for the prior day, debt
-    # to the penny) are published by ~21:00 UTC, so a 22:30 UTC run lands
-    # them before 01:00 Berlin.
-    - cron: '30 22 * * *'
+    # Main update, staggered last in the shared concurrency group (see
+    # rate-atlas.yml): evening ET fiscal releases (DTS for the prior day,
+    # debt to the penny) are published by ~21:00 UTC, and a 23:35 UTC start
+    # (~12 min) still lands before 01:00 Berlin.
+    - cron: '35 23 * * *'
   workflow_dispatch:
   push:
     branches: [main]
