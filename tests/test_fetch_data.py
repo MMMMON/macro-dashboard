@@ -255,6 +255,17 @@ Source:,Euronext,Euronext,Euronext,Euronext
         self.assertEqual(parsed["BC_2YEAR"], [{"time": "2026-01-30", "value": 3.9}])
         self.assertEqual(parsed["BC_10YEAR"], [{"time": "2026-01-30", "value": 4.2}])
 
+    def test_degraded_treasury_history_merges_with_retained_before_guard(self):
+        old = {"data": [{"time": "2026-01-28", "value": 4.0},
+                        {"time": "2026-01-29", "value": 4.1},
+                        {"time": "2026-01-30", "value": 4.2}]}
+        degraded = [{"time": "2026-01-30", "value": 4.25}]
+        merged = feed.merge_series_points(old["data"], degraded, self.start, self.end)
+        result = feed.make_series(self.meta, merged, old, self.start, self.end)
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(len(result["data"]), 3)
+        self.assertEqual(result["data"][-1], {"time": "2026-01-30", "value": 4.25})
+
     def test_treasury_rates_recovers_via_static_xml_when_feed_down(self):
         nominal = ("<QR_BC_CM><LIST_G_NEW_DATE><G_NEW_DATE><NEW_DATE>01-30-2026</NEW_DATE>"
                    "<BC_2YEAR>3.9</BC_2YEAR><BC_5YEAR>4.0</BC_5YEAR><BC_10YEAR>4.2</BC_10YEAR>"

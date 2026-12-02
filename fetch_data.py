@@ -1778,6 +1778,12 @@ def main():
             meta.update(source="Federal Reserve Board", source_url=KW_OFFICIAL_URL,
                         symbol="THREEFYTP1000.B",
                         note="Kim-Wright 三因子无套利期限结构模型；官方日频模型估计，可能修订")
+        if from_treasury and old.get(key, {}).get("data"):
+            # A degraded Treasury fetch (feed down, current year recovered
+            # from the alternate formats) returns a truncated history that
+            # make_series would veto wholesale; merge the retained
+            # Treasury-sourced history in by date so the fresh tail lands.
+            points = merge_series_points(old[key]["data"], points, start, end)
         series[key] = make_series(meta, points, old.get(key, {}), start, end, error or "FRED 无有效观测")
 
     print("Fetching Cleveland Fed inflation expectations...", flush=True)
