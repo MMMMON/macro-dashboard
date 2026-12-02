@@ -12,10 +12,10 @@
       "stale_days": 1,
       "source_url": "https://finance.yahoo.com/quote/BTC-USD/",
       "note": "日线复权收盘",
-      "status": "cached",
+      "status": "ok",
       "stale": true,
       "last_date": "2026-11-30",
-      "message": "Yahoo 暂不可用",
+      "message": null,
       "data": [
         {
           "time": "2023-12-03",
@@ -4404,10 +4404,10 @@
       "stale_days": 1,
       "source_url": "https://finance.yahoo.com/quote/ETH-USD/",
       "note": "日线复权收盘",
-      "status": "cached",
+      "status": "ok",
       "stale": true,
       "last_date": "2026-11-30",
-      "message": "Yahoo 暂不可用",
+      "message": null,
       "data": [
         {
           "time": "2023-12-03",
@@ -8797,10 +8797,10 @@
       "source_url": "https://finance.yahoo.com/quote/CL=F/",
       "note": "日线复权收盘；期货为连续近月合约，换月可能跳变",
       "stale_business_days": 1,
-      "status": "cached",
+      "status": "ok",
       "stale": false,
       "last_date": "2026-12-01",
-      "message": "Yahoo 暂不可用",
+      "message": null,
       "data": [
         {
           "time": "2023-12-04",
@@ -11812,7 +11812,7 @@
         },
         {
           "time": "2026-12-01",
-          "value": 86.18
+          "value": 86.529999
         }
       ]
     },
@@ -11826,10 +11826,10 @@
       "source_url": "https://finance.yahoo.com/quote/^GSPC/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "cached",
+      "status": "ok",
       "stale": false,
       "last_date": "2026-12-01",
-      "message": "Yahoo 暂不可用",
+      "message": null,
       "data": [
         {
           "time": "2023-12-04",
@@ -14850,7 +14850,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-01",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-04",
@@ -17871,7 +17871,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-01",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-04",
@@ -20889,10 +20889,10 @@
       "source_url": "https://finance.yahoo.com/quote/GC=F/",
       "note": "日线复权收盘；期货为连续近月合约，换月可能跳变",
       "stale_business_days": 1,
-      "status": "cached",
+      "status": "ok",
       "stale": false,
       "last_date": "2026-12-01",
-      "message": "Yahoo 暂不可用",
+      "message": null,
       "data": [
         {
           "time": "2023-12-04",
@@ -23904,7 +23904,7 @@
         },
         {
           "time": "2026-12-01",
-          "value": 3621.600098
+          "value": 3609.0
         }
       ]
     },
@@ -23918,10 +23918,10 @@
       "source_url": "https://finance.yahoo.com/quote/DX-Y.NYB/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "cached",
+      "status": "ok",
       "stale": false,
       "last_date": "2026-12-01",
-      "message": "Yahoo 暂不可用",
+      "message": null,
       "data": [
         {
           "time": "2023-12-04",
@@ -26933,7 +26933,7 @@
         },
         {
           "time": "2026-12-01",
-          "value": 104.728996
+          "value": 104.751999
         }
       ]
     },
@@ -26950,7 +26950,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-01",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-04",
@@ -29971,7 +29971,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-01",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-04",
@@ -32992,7 +32992,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-01",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-04",
@@ -36013,7 +36013,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-01",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-04",
@@ -39034,7 +39034,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-01",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-04",
@@ -42055,7 +42055,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-01",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-04",
@@ -45076,7 +45076,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-01",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-04",
@@ -48094,10 +48094,10 @@
       "source_url": "https://finance.yahoo.com/quote/^IXIC/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "cached",
+      "status": "ok",
       "stale": false,
       "last_date": "2026-12-01",
-      "message": "Yahoo 暂不可用",
+      "message": null,
       "data": [
         {
           "time": "2023-12-04",
@@ -51115,10 +51115,10 @@
       "source_url": "https://finance.yahoo.com/quote/^GDAXI/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "cached",
+      "status": "ok",
       "stale": false,
       "last_date": "2026-11-30",
-      "message": "Yahoo 暂不可用",
+      "message": null,
       "data": [
         {
           "time": "2023-12-04",
@@ -54168,10 +54168,10 @@
       "source_url": "https://finance.yahoo.com/quote/^N225/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "cached",
+      "status": "ok",
       "stale": false,
       "last_date": "2026-11-30",
-      "message": "Yahoo 暂不可用",
+      "message": null,
       "data": [
         {
           "time": "2023-12-04",
@@ -57097,10 +57097,10 @@
       "source_url": "https://finance.yahoo.com/quote/^HSI/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "cached",
+      "status": "ok",
       "stale": false,
       "last_date": "2026-11-30",
-      "message": "Yahoo 暂不可用",
+      "message": null,
       "data": [
         {
           "time": "2023-12-04",
@@ -60054,10 +60054,10 @@
       "source_url": "https://finance.yahoo.com/quote/000001.SS/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "cached",
+      "status": "ok",
       "stale": false,
       "last_date": "2026-11-30",
-      "message": "Yahoo 暂不可用",
+      "message": null,
       "data": [
         {
           "time": "2023-12-04",
@@ -131377,7 +131377,7 @@
         "status": "unavailable",
         "stale": false,
         "last_date": null,
-        "message": "希腊财政部暂不可用（ValueError）",
+        "message": "希腊财政部暂不可用（RuntimeError）",
         "data": []
       },
       "gr_30y": {
@@ -236588,5 +236588,5 @@
       "tbill": "近 14 个日历日净发行≥500 亿美元为强虹吸"
     }
   },
-  "generated_at": "2026-12-02T01:44:10+00:00"
+  "generated_at": "2026-12-02T02:34:30+00:00"
 }
