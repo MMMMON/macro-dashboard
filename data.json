@@ -62981,10 +62981,10 @@
       "source": "美国财政部 / U.S. Treasury",
       "source_url": "https://home.treasury.gov/treasury-daily-interest-rate-xml-feed",
       "note": "美国财政部官方日度 10Y 收益率，单位为百分比",
-      "status": "cached",
+      "status": "ok",
       "stale": false,
-      "last_date": "2026-11-30",
-      "message": "上游返回不完整，保留上次有效数据",
+      "last_date": "2026-12-01",
+      "message": null,
       "data": [
         {
           "time": "2023-12-04",
@@ -65969,6 +65969,10 @@
         {
           "time": "2026-11-30",
           "value": 4.93
+        },
+        {
+          "time": "2026-12-01",
+          "value": 5.06
         }
       ]
     },
@@ -65980,10 +65984,10 @@
       "source": "美国财政部 / U.S. Treasury",
       "source_url": "https://home.treasury.gov/treasury-daily-interest-rate-xml-feed",
       "note": "美国财政部官方日度 10Y 收益率，单位为百分比",
-      "status": "cached",
+      "status": "ok",
       "stale": false,
-      "last_date": "2026-11-30",
-      "message": "上游返回不完整，保留上次有效数据",
+      "last_date": "2026-12-01",
+      "message": null,
       "data": [
         {
           "time": "2023-12-04",
@@ -68968,6 +68972,10 @@
         {
           "time": "2026-11-30",
           "value": 2.78
+        },
+        {
+          "time": "2026-12-01",
+          "value": 2.880448
         }
       ]
     },
@@ -68979,10 +68987,10 @@
       "source": "美国财政部 / U.S. Treasury",
       "source_url": "https://home.treasury.gov/treasury-daily-interest-rate-xml-feed",
       "note": "财政部 10Y 名义减实际收益率，仅取共同日期；非直接下载 FRED T10YIE",
-      "status": "cached",
+      "status": "ok",
       "stale": false,
-      "last_date": "2026-11-30",
-      "message": "上游返回不完整，保留上次有效数据",
+      "last_date": "2026-12-01",
+      "message": null,
       "data": [
         {
           "time": "2023-12-04",
@@ -71967,6 +71975,10 @@
         {
           "time": "2026-11-30",
           "value": 2.15
+        },
+        {
+          "time": "2026-12-01",
+          "value": 2.179552
         }
       ]
     },
@@ -77967,7 +77979,7 @@
   },
   "rate_atlas": {
     "state": "success",
-    "as_of": "2026-11-30",
+    "as_of": "2026-12-01",
     "frequency": "daily with monthly step anchor",
     "anchor": {
       "name": "Cleveland Fed 10Y expected inflation",
@@ -88883,6 +88895,23 @@
         "carried": [
           "kw10y"
         ]
+      },
+      {
+        "time": "2026-12-01",
+        "nominal": 5.06,
+        "real": 2.880448,
+        "bei": 2.179552,
+        "kw": 0.8733,
+        "expected_inflation": 2.66631,
+        "anchor_date": "2026-11-01",
+        "inflation_risk_premium": -0.486758,
+        "expected_real_rate": 1.52039,
+        "rate_risk_premium": 1.360058,
+        "residual": 0.0,
+        "bei_gap": -0.0,
+        "carried": [
+          "kw10y"
+        ]
       }
     ],
     "cleveland_controls": {
@@ -89174,7 +89203,7 @@
     "checks": {
       "bei_tolerance_bp": 2,
       "residual_tolerance_bp": 2,
-      "latest_bei_gap_bp": 0.0,
+      "latest_bei_gap_bp": -0.0,
       "latest_residual_bp": 0.0
     },
     "sources": {
@@ -236644,5 +236673,5 @@
       "tbill": "近 14 个日历日净发行≥500 亿美元为强虹吸"
     }
   },
-  "generated_at": "2026-12-02T03:31:14+00:00"
+  "generated_at": "2026-12-02T03:34:14+00:00"
 }
