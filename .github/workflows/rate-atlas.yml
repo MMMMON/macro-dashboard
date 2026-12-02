@@ -2,7 +2,9 @@ name: Update Rate Atlas
 
 on:
   schedule:
-    - cron: '15 0 * * 1-5'
+    # Main update, aligned with Update macro data (same concurrency group
+    # serializes the two): evening run lands before 01:00 Berlin.
+    - cron: '30 22 * * 1-5'
   workflow_dispatch:
   push:
     branches: [main]

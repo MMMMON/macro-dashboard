@@ -1469,6 +1469,25 @@ def write_snapshot(path: Path, payload, previous):
     return True
 
 
+def window_end(now_utc: datetime) -> date:
+    """Exclusive [start, end) download-window end.
+
+    Source windows are end-exclusive, so a run before 00:00 UTC can never
+    include that UTC day's rows. Before the US close that is correct (the
+    day's candle is still unfinished), but from 21:30 UTC the US session is
+    final in both DST regimes (close 21:00 UTC winter / 20:00 UTC summer):
+    extend the window by one day so the completed session is captured the
+    same evening instead of waiting for a post-midnight run. Sources only
+    return published rows, so the wider window cannot fabricate values for
+    series that have not released yet; make_series still guards against
+    regressive responses.
+    """
+    end = now_utc.date()
+    if now_utc.hour * 60 + now_utc.minute >= 21 * 60 + 30:
+        end += timedelta(days=1)
+    return end
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, default=ROOT / "data.json")
@@ -1479,7 +1498,7 @@ def main():
     args = parser.parse_args()
     if args.days < 30:
         parser.error("--days must be at least 30")
-    end = datetime.now(timezone.utc).date()
+    end = window_end(datetime.now(timezone.utc))
     start = end - timedelta(days=args.days)
     previous_path = args.previous or args.output
     previous = json.loads(previous_path.read_text(encoding="utf-8")) if previous_path.exists() else {}

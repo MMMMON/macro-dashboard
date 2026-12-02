@@ -10,10 +10,14 @@ on:
       - requirements.txt
       - .github/workflows/update.yml
   schedule:
-    # 00:47 UTC is after the UTC daily boundary, so the previous US close is
-    # included instead of being excluded as an unfinished current-day candle.
-    - cron: '47 0 * * *'
-    # Refresh official rates and funding-market releases later in the day.
+    # Main update: 22:30 UTC is after the US close. fetch_data.py's
+    # window_end() extends the end-exclusive download window by one day from
+    # 21:30 UTC, so the just-completed US session is included the same
+    # evening (previously this needed a post-midnight run at 00:47 UTC,
+    # which landed ~02:25 Berlin — past the 01:00 Berlin freshness line).
+    - cron: '30 22 * * *'
+    # Supplementary update (~15:30 Berlin): catches lagging official series
+    # (SOFR published 08:00 ET, ON RRP, DTS, FRED overnight batch).
     - cron: '17 14 * * 1-5'
   workflow_dispatch:
 
