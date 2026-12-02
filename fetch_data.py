@@ -7,11 +7,12 @@ import io
 import json
 import math
 import os
+import re
 import time
 import xml.etree.ElementTree as ET
 import zipfile
 from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -23,6 +24,17 @@ from urllib3.util.retry import Retry
 
 ROOT = Path(__file__).resolve().parent
 TREASURY_URL = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml"
+TREASURY_TEXTVIEW_URL = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView"
+# Same publisher, alternate formats, used only when the XML feed fails:
+# the static whole-year XML files and the TextView HTML tables.
+TREASURY_STATIC_XML_URLS = {
+    "daily_treasury_yield_curve": "https://home.treasury.gov/sites/default/files/interest-rates/yield.xml",
+    "daily_treasury_real_yield_curve": "https://home.treasury.gov/sites/default/files/interest-rates/real_yield.xml",
+}
+TREASURY_TEXTVIEW_FIELDS = {
+    "daily_treasury_yield_curve": {"2yr": "BC_2YEAR", "5yr": "BC_5YEAR", "10yr": "BC_10YEAR", "30yr": "BC_30YEAR"},
+    "daily_treasury_real_yield_curve": {"5yr": "TC_5YEAR", "10yr": "TC_10YEAR", "30yr": "TC_30YEAR"},
+}
 TREASURY_RATE_FIELDS = {
     "dgs2": ("daily_treasury_yield_curve", "BC_2YEAR"),
     "dgs5": ("daily_treasury_yield_curve", "BC_5YEAR"),
@@ -156,6 +168,28 @@ def clean_points(rows, start: date, end: date):
         except (ValueError, TypeError, OverflowError):
             continue
     return [{"time": day, "value": by_day[day]} for day in sorted(by_day)]
+
+
+def merge_series_points(old_points, fresh_points, start: date, end: date):
+    """Merge a fresh fetch into retained history by date.
+
+    The fresh source wins on shared dates and dates only present in the
+    retained history are kept.  Retained points are never dropped merely
+    for sitting at/after the download-window end: the daily MacroMicro
+    readout appends same-day observations that a pre-close run's
+    [start, end) window does not cover yet, and re-cleaning history
+    against that window silently erased them (the 2026-12-01 OIS
+    rollback).  Mirrors the merge-only-forward rule used for the
+    macro-hub copy's OIS sync.
+    """
+    retention_end = end
+    for point in old_points:
+        day = date.fromisoformat(point["time"]) + timedelta(days=1)
+        if day > retention_end:
+            retention_end = day
+    rows = [(point["time"], point["value"]) for point in old_points]
+    rows += [(point["time"], point["value"]) for point in fresh_points]
+    return clean_points(rows, start, retention_end)
 
 
 def fetch_fred_series(series_id: str, start: date, end: date, api_key=None):
@@ -836,6 +870,81 @@ def parse_treasury_xml(document, field, start, end):
     return clean_points(rows, start, end)
 
 
+def parse_treasury_static_xml(document, field, start, end):
+    """Parse the static whole-year XML files (QR_BC_CM nominal /
+    QR_TIPS_R-EBB real formats) published next to the Treasury feed."""
+    root = ET.fromstring(document)
+    rows = []
+    for block in root.iter("G_NEW_DATE"):
+        raw_day = block.findtext("NEW_DATE") or block.findtext("TIPS_CURVE_DATE")
+        value = block.find(f".//{field}")
+        rows.append((raw_day, value.text if value is not None else None))
+    return clean_points(rows, start, end)
+
+
+_TREASURY_ROW_RE = re.compile(r"<tr[^>]*>(.*?)</tr>", re.S | re.I)
+_TREASURY_CELL_RE = re.compile(r"<t[dh][^>]*>(.*?)</t[dh]>", re.S | re.I)
+_TREASURY_TAG_RE = re.compile(r"<[^>]+>")
+
+
+def parse_treasury_textview(document, kind, start, end):
+    """Parse the official TextView HTML table for one month into
+    {field: points}; the same published par yields as the XML feed.
+    Tenor columns are mapped from the header row so layout shifts do
+    not silently misassign values."""
+    label_to_field = TREASURY_TEXTVIEW_FIELDS[kind]
+    colmap = None
+    by_field = {field: [] for field in label_to_field.values()}
+    for tr in _TREASURY_ROW_RE.findall(document):
+        cells = [_TREASURY_TAG_RE.sub("", c).replace("\xa0", " ").strip()
+                 for c in _TREASURY_CELL_RE.findall(tr)]
+        if not cells:
+            continue
+        if cells[0].lower().startswith("date"):
+            colmap = {}
+            for i, name in enumerate(cells):
+                field = label_to_field.get(name.lower().replace(" ", "").replace(".", ""))
+                if field:
+                    colmap[field] = i
+            continue
+        if colmap is None or not re.match(r"\d{2}/\d{2}/\d{4}$", cells[0]):
+            continue
+        mm, dd, yyyy = cells[0].split("/")
+        iso = f"{yyyy}-{mm}-{dd}"
+        for field, i in colmap.items():
+            if i < len(cells):
+                by_field[field].append((iso, cells[i]))
+    return {field: clean_points(rows, start, end) for field, rows in by_field.items()}
+
+
+def _treasury_get(url, params=None):
+    """One Treasury document with explicit retries on top of the
+    session's own 429/5xx handling; the feed fails intermittently from
+    hosted runners (HTTP errors, empty bodies, connection resets)."""
+    last_exc = None
+    for attempt in range(3):
+        try:
+            with http_session() as session:
+                response = session.get(url, params=params, timeout=(10, 35))
+            if response.status_code != 200:
+                raise RuntimeError(f"Treasury HTTP {response.status_code}")
+            return response.content
+        except Exception as exc:  # noqa: BLE001 - retried, then re-raised
+            last_exc = exc
+            if attempt < 2:
+                time.sleep(2 * (attempt + 1))
+    raise last_exc
+
+
+def _months_between(first: date, last: date):
+    months = []
+    cursor = date(first.year, first.month, 1)
+    while cursor <= last:
+        months.append(f"{cursor.year:04d}{cursor.month:02d}")
+        cursor = date(cursor.year + (cursor.month == 12), cursor.month % 12 + 1, 1)
+    return months
+
+
 def breakeven_points(nominal, real):
     """Nominal minus real yields in percentage points, only on common dates."""
     real_by_day = {p["time"]: p["value"] for p in real}
@@ -844,32 +953,95 @@ def breakeven_points(nominal, real):
 
 
 def fetch_treasury_rates(start, end):
-    """Official keyless Treasury rates; replace whole histories, never splice sources."""
+    """Official keyless Treasury rates; replace whole histories, never splice sources.
+
+    The pages/xml feed is the primary format, but it fails intermittently
+    from hosted runners (on 2026-12-01 two consecutive evening runs lost
+    the whole curve fetch to it).  Each (kind, field, year) task is now
+    fault-isolated with retries, and a failed year is recovered from the
+    same publisher's alternate formats — the static whole-year XML files,
+    then the TextView HTML tables — before anything is given up.  Only a
+    field that still ends up empty raises, preserving the caller's
+    FRED/cache fallback and its loud failure naming.
+    """
     source_fields = sorted(set(TREASURY_RATE_FIELDS.values()))
-    tasks = [(kind, field, year) for kind, field in source_fields
-        for year in range(start.year, (end - timedelta(days=1)).year + 1)]
+    years = list(range(start.year, (end - timedelta(days=1)).year + 1))
+    by_field = {field: {} for _, field in source_fields}
 
-    def fetch_year(task):
+    def absorb(field, points):
+        for point in points:
+            by_field[field][point["time"]] = point["value"]
+
+    def fetch_year_xml(task):
         kind, field, year = task
-        with http_session() as session:
-            response = session.get(TREASURY_URL, params={
-                "data": kind, "field_tdr_date_value": year}, timeout=(10, 35))
-            if response.status_code != 200:
-                raise RuntimeError(f"Treasury HTTP {response.status_code}")
-            # Parse the whole requested year, then trim the assembled history below.
-            points = parse_treasury_xml(response.content, field, date(year, 1, 1), date(year + 1, 1, 1))
-            if not points:
-                raise RuntimeError(f"Treasury {year} returned no observations")
-            return field, points
+        document = _treasury_get(TREASURY_URL, params={
+            "data": kind, "field_tdr_date_value": year})
+        # Parse the whole requested year, then trim the assembled history below.
+        points = parse_treasury_xml(document, field, date(year, 1, 1), date(year + 1, 1, 1))
+        if not points:
+            raise RuntimeError(f"Treasury {year} returned no observations")
+        return field, points
 
-    grouped = {field: [] for _, field in source_fields}
+    tasks = [(kind, field, year) for kind, field in source_fields for year in years]
+    failed = {}
     with ThreadPoolExecutor(max_workers=4) as pool:
-        for field, points in pool.map(fetch_year, tasks):
-            grouped[field].extend(points)
+        futures = {pool.submit(fetch_year_xml, task): task for task in tasks}
+        for future in as_completed(futures):
+            kind, field, year = futures[future]
+            try:
+                _, points = future.result()
+                absorb(field, points)
+            except Exception as exc:  # noqa: BLE001 - isolated, recovered below
+                failed[(kind, field, year)] = exc
+
+    for kind, year in sorted({(kind, year) for kind, _, year in failed}):
+        year_start, year_end = date(year, 1, 1), date(year + 1, 1, 1)
+        fields = [field for k, field in source_fields if k == kind]
+        recovered = False
+        static_url = TREASURY_STATIC_XML_URLS.get(kind)
+        if static_url and year == years[-1]:
+            try:
+                document = _treasury_get(static_url)
+                parsed = {field: parse_treasury_static_xml(document, field, year_start, year_end)
+                          for field in fields}
+                if any(parsed.values()):
+                    for field, points in parsed.items():
+                        absorb(field, points)
+                    recovered = True
+                    print(f"Treasury {kind} {year}: XML feed unavailable; "
+                          "recovered via static XML file", flush=True)
+            except Exception:  # noqa: BLE001 - fall through to TextView
+                pass
+        if not recovered:
+            try:
+                before = sum(len(by_field[field]) for field in fields)
+                for yyyymm in _months_between(max(year_start, start),
+                                              min(year_end, end) - timedelta(days=1)):
+                    document = _treasury_get(TREASURY_TEXTVIEW_URL, params={
+                        "type": kind, "field_tdr_date_value_month": yyyymm})
+                    parsed = parse_treasury_textview(
+                        document.decode("utf-8", "replace"), kind, year_start, year_end)
+                    for field, points in parsed.items():
+                        absorb(field, points)
+                if sum(len(by_field[field]) for field in fields) > before:
+                    print(f"Treasury {kind} {year}: XML feed unavailable; "
+                          "recovered via TextView tables", flush=True)
+            except Exception:  # noqa: BLE001 - reported as unrecovered below
+                pass
+
+    for (kind, field, year), exc in sorted(failed.items()):
+        if not any(date(year, 1, 1).isoformat() <= day < date(year + 1, 1, 1).isoformat()
+                   for day in by_field[field]):
+            print(f"::warning::Treasury {kind} {field} {year} unrecovered "
+                  f"({type(exc).__name__})", flush=True)
+
     result = {
-        key: clean_points(((p["time"], p["value"]) for p in grouped[field]), start, end)
+        key: clean_points(by_field[field].items(), start, end)
         for key, (_, field) in TREASURY_RATE_FIELDS.items()
     }
+    missing = [key for key, points in result.items() if not points]
+    if missing:
+        raise RuntimeError(f"Treasury returned no observations for {', '.join(sorted(missing))}")
     result["breakeven10y"] = breakeven_points(result["us10y"], result["real10y"])
     return result
 
@@ -964,6 +1136,41 @@ def make_series(meta, points, old, start, end, error=None):
             stale = (end - last_day).days > meta.get("stale_days", 7)
     return {**meta, "status": status, "stale": stale, "last_date": last_date,
             "message": error if status != "ok" else None, "data": points}
+
+
+def build_macro_ois_series(stat_id, tenor, old, end):
+    """Build one MacroMicro OIS tenor series.
+
+    The licensed API is attempted on every run.  A successful fetch is
+    merged into the retained history by date (fresh source wins, missing
+    dates filled).  When the API is unavailable the retained series is
+    carried verbatim: routing it through make_series would re-clean the
+    retained history against the download window and erase same-day
+    points appended by the daily MacroMicro readout, which is exactly
+    how the readout's 2026-12-01 observations were rolled back to
+    2026-11-06 by the 2026-12-01 evening run.
+    """
+    old = old or {}
+    meta = {
+        "name": f"美国 OIS {tenor}", "symbol": f"MacroMicro {stat_id}", "unit": "%",
+        "frequency": "daily", "source": "MacroMicro",
+        "source_url": f"https://en.macromicro.me/series/{stat_id}",
+        "stale_business_days": 2,
+        "note": "即期起息 OIS 固定端利率；MacroMicro 授权接口。它不是 1Y1Y 远期利率。",
+    }
+    try:
+        points, error = fetch_macromicro_series(stat_id, MACROMICRO_OIS_START, end), None
+    except Exception as exc:
+        points, error = [], f"MacroMicro OIS 暂不可用（{type(exc).__name__}）"
+    if not points:
+        if old.get("data"):
+            return old
+        return make_series(meta, [], old, MACROMICRO_OIS_START, end,
+                           error or "MacroMicro OIS 无有效观测")
+    if old.get("data"):
+        points = merge_series_points(old["data"], points, MACROMICRO_OIS_START, end)
+    return make_series(meta, points, old, MACROMICRO_OIS_START, end,
+                       error or "MacroMicro OIS 无有效观测")
 
 
 def scale_points(points, multiplier):
@@ -1781,18 +1988,8 @@ def main():
         if os.getenv("SKIP_MACROMICRO_OIS") == "1" and liquidity_old.get(key):
             liquidity_series[key] = liquidity_old[key]
             continue
-        try:
-            points, error = fetch_macromicro_series(stat_id, MACROMICRO_OIS_START, end), None
-        except Exception as exc:
-            points, error = [], f"MacroMicro OIS 暂不可用（{type(exc).__name__}）"
-        liquidity_series[key] = make_series({
-            "name": f"美国 OIS {tenor}", "symbol": f"MacroMicro {stat_id}", "unit": "%",
-            "frequency": "daily", "source": "MacroMicro",
-            "source_url": f"https://en.macromicro.me/series/{stat_id}",
-            "stale_business_days": 2,
-            "note": "即期起息 OIS 固定端利率；MacroMicro 授权接口。它不是 1Y1Y 远期利率。",
-        }, points, liquidity_old.get(key, {}), MACROMICRO_OIS_START, end,
-           error or "MacroMicro OIS 无有效观测")
+        liquidity_series[key] = build_macro_ois_series(
+            stat_id, tenor, liquidity_old.get(key, {}), end)
 
     ois_source = "CME Group SR3"
     ois_source_url = "https://www.cmegroup.com/markets/interest-rates/stirs/three-month-sofr.html"

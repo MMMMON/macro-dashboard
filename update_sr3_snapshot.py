@@ -53,10 +53,11 @@ def main():
             print(f"MacroMicro OIS {tenor} unchanged ({type(exc).__name__})")
             continue
         if points and old_ois.get("data"):
-            points = feed.clean_points(
-                [(p["time"], p["value"]) for p in old_ois["data"] + points],
-                feed.MACROMICRO_OIS_START, end,
-            )
+            # Merge by date with a retention window: clean_points against
+            # [start, end) would erase same-day points the daily MacroMicro
+            # readout appended at/after the window end (2026-12-01 rollback).
+            points = feed.merge_series_points(
+                old_ois["data"], points, feed.MACROMICRO_OIS_START, end)
         updated_ois = feed.make_series({
             "name": f"美国 OIS {tenor}", "symbol": f"MacroMicro {stat_id}", "unit": "%",
             "frequency": "daily", "source": "MacroMicro",

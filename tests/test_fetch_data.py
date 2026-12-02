@@ -190,6 +190,93 @@ Source:,Euronext,Euronext,Euronext,Euronext
         self.assertEqual(feed.TREASURY_RATE_FIELDS["tips_10y"],
                          ("daily_treasury_real_yield_curve", "TC_10YEAR"))
 
+    def test_merge_series_points_never_drops_points_at_window_end(self):
+        old = [{"time": "2026-01-30", "value": 1.0}, {"time": "2026-02-01", "value": 2.0}]
+        merged = feed.merge_series_points(old, [], self.start, self.end)
+        self.assertEqual(merged, old)
+
+    def test_merge_series_points_fresh_wins_and_fills_missing_dates(self):
+        old = [{"time": "2026-01-28", "value": 1.0}, {"time": "2026-01-30", "value": 1.6}]
+        fresh = [{"time": "2026-01-30", "value": 9.9}, {"time": "2026-01-29", "value": 1.2}]
+        merged = feed.merge_series_points(old, fresh, self.start, self.end)
+        self.assertEqual(merged, [{"time": "2026-01-28", "value": 1.0},
+                                  {"time": "2026-01-29", "value": 1.2},
+                                  {"time": "2026-01-30", "value": 9.9}])
+
+    def test_ois_outage_preserves_readout_appended_point(self):
+        # Regression: on 2026-12-01 the readout appended a same-day point
+        # (time == the run's window end); the evening pipeline run then
+        # erased it by re-cleaning retained history against [start, end).
+        end = date(2026, 12, 1)
+        old = {"name": "美国 OIS 1M", "source": "MacroMicro（账户授权 CSV）",
+               "status": "cached", "last_date": "2026-12-01",
+               "data": [{"time": "2026-11-06", "value": 3.89},
+                        {"time": "2026-12-01", "value": 4.15}]}
+        with patch.object(feed, "fetch_macromicro_series", side_effect=RuntimeError("no key")):
+            result = feed.build_macro_ois_series(43596, "1M", old, end)
+        self.assertEqual(result, old)
+
+    def test_ois_successful_fetch_merges_without_dropping_appended_point(self):
+        end = date(2026, 12, 1)
+        old = {"source": "MacroMicro（账户授权 CSV）", "status": "cached",
+               "last_date": "2026-12-01",
+               "data": [{"time": "2026-11-06", "value": 3.89},
+                        {"time": "2026-12-01", "value": 4.15}]}
+        fresh = [{"time": "2026-11-06", "value": 3.9}, {"time": "2026-11-30", "value": 4.0}]
+        with patch.object(feed, "fetch_macromicro_series", return_value=fresh):
+            result = feed.build_macro_ois_series(43596, "1M", old, end)
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["last_date"], "2026-12-01")
+        self.assertEqual(result["data"], [{"time": "2026-11-06", "value": 3.9},
+                                          {"time": "2026-11-30", "value": 4.0},
+                                          {"time": "2026-12-01", "value": 4.15}])
+
+    def test_treasury_static_xml_parsers(self):
+        nominal = ("<QR_BC_CM><LIST_G_WEEK_OF_MONTH><G_WEEK_OF_MONTH><LIST_G_NEW_DATE>"
+                   "<G_NEW_DATE><NEW_DATE>01-30-2026</NEW_DATE><BC_2YEAR>3.9</BC_2YEAR>"
+                   "<BC_10YEAR>4.2</BC_10YEAR></G_NEW_DATE></LIST_G_NEW_DATE>"
+                   "</G_WEEK_OF_MONTH></LIST_G_WEEK_OF_MONTH></QR_BC_CM>")
+        self.assertEqual(feed.parse_treasury_static_xml(nominal, "BC_10YEAR", self.start, self.end),
+                         [{"time": "2026-01-30", "value": 4.2}])
+        real = ("<QR_TIPS_R-EBB><LIST_G_NEW_DATE><G_NEW_DATE>"
+                "<TIPS_CURVE_DATE>30-JAN-26</TIPS_CURVE_DATE><LIST_G_TC_5YEAR><G_TC_5YEAR>"
+                "<TC_5YEAR> 1.8</TC_5YEAR><TC_10YEAR> 2.0</TC_10YEAR></G_TC_5YEAR>"
+                "</LIST_G_TC_5YEAR></G_NEW_DATE></LIST_G_NEW_DATE></QR_TIPS_R-EBB>")
+        self.assertEqual(feed.parse_treasury_static_xml(real, "TC_10YEAR", self.start, self.end),
+                         [{"time": "2026-01-30", "value": 2.0}])
+
+    def test_treasury_textview_parser_maps_header_columns(self):
+        document = ("<table><tr><th>Date</th><th>1 Mo</th><th>2 Yr</th><th>5 Yr</th>"
+                    "<th>10 Yr</th><th>30 Yr</th></tr>"
+                    "<tr><td>01/30/2026</td><td>3.6</td><td>3.9</td><td>4.0</td>"
+                    "<td>4.2</td><td>4.8</td></tr></table>")
+        parsed = feed.parse_treasury_textview(document, "daily_treasury_yield_curve",
+                                              self.start, self.end)
+        self.assertEqual(parsed["BC_2YEAR"], [{"time": "2026-01-30", "value": 3.9}])
+        self.assertEqual(parsed["BC_10YEAR"], [{"time": "2026-01-30", "value": 4.2}])
+
+    def test_treasury_rates_recovers_via_static_xml_when_feed_down(self):
+        nominal = ("<QR_BC_CM><LIST_G_NEW_DATE><G_NEW_DATE><NEW_DATE>01-30-2026</NEW_DATE>"
+                   "<BC_2YEAR>3.9</BC_2YEAR><BC_5YEAR>4.0</BC_5YEAR><BC_10YEAR>4.2</BC_10YEAR>"
+                   "<BC_30YEAR>4.8</BC_30YEAR></G_NEW_DATE></LIST_G_NEW_DATE></QR_BC_CM>")
+        real = ("<QR_TIPS_R-EBB><LIST_G_NEW_DATE><G_NEW_DATE>"
+                "<TIPS_CURVE_DATE>30-JAN-26</TIPS_CURVE_DATE><G_TC_5YEAR><TC_5YEAR>1.8</TC_5YEAR>"
+                "<TC_10YEAR>2.0</TC_10YEAR><TC_30YEAR>2.6</TC_30YEAR></G_TC_5YEAR></G_NEW_DATE>"
+                "</LIST_G_NEW_DATE></QR_TIPS_R-EBB>")
+
+        def fake_get(url, params=None):
+            if url == feed.TREASURY_URL:
+                raise RuntimeError("Treasury HTTP 404")
+            if "real_yield" in url:
+                return real.encode()
+            return nominal.encode()
+
+        with patch.object(feed, "_treasury_get", side_effect=fake_get):
+            result = feed.fetch_treasury_rates(self.start, self.end)
+        self.assertEqual(result["dgs10"], [{"time": "2026-01-30", "value": 4.2}])
+        self.assertEqual(result["tips_10y"], [{"time": "2026-01-30", "value": 2.0}])
+        self.assertEqual(result["breakeven10y"], [{"time": "2026-01-30", "value": 2.2}])
+
     def test_staleness(self):
         result = feed.make_series(self.meta, [{"time": "2026-01-01", "value": -0.1}], {}, self.start, self.end)
         self.assertTrue(result["stale"])
