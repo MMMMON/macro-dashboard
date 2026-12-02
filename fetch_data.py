@@ -1923,6 +1923,13 @@ def main():
                 from_treasury = True
             if from_treasury:
                 error = None
+                if liquidity_old.get(key, {}).get("data"):
+                    # Same degraded-fetch trap as the core build: a
+                    # truncated Treasury history (feed down, current year
+                    # recovered from the alternate formats) would be vetoed
+                    # by make_series' guard; merge retained history by date.
+                    points = merge_series_points(
+                        liquidity_old[key]["data"], points, start, end)
         meta = {
             "name": name, "symbol": symbol, "unit": unit,
             "frequency": "weekly" if key in {"reserves", "fed_assets", "tga"} else "daily",
