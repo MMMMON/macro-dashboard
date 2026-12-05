@@ -13,14 +13,10 @@
       "source_url": "https://finance.yahoo.com/quote/BTC-USD/",
       "note": "日线复权收盘",
       "status": "cached",
-      "stale": false,
+      "stale": true,
       "last_date": "2026-12-04",
       "message": "Yahoo 暂不可用",
       "data": [
-        {
-          "time": "2023-12-06",
-          "value": 43746.445312
-        },
         {
           "time": "2023-12-07",
           "value": 43292.664062
@@ -4409,14 +4405,10 @@
       "source_url": "https://finance.yahoo.com/quote/ETH-USD/",
       "note": "日线复权收盘",
       "status": "cached",
-      "stale": false,
+      "stale": true,
       "last_date": "2026-12-04",
       "message": "Yahoo 暂不可用",
       "data": [
-        {
-          "time": "2023-12-06",
-          "value": 2231.661377
-        },
         {
           "time": "2023-12-07",
           "value": 2357.57959
@@ -8811,10 +8803,6 @@
       "message": "Yahoo 暂不可用",
       "data": [
         {
-          "time": "2023-12-06",
-          "value": 69.379997
-        },
-        {
           "time": "2023-12-07",
           "value": 69.339996
         },
@@ -11844,10 +11832,6 @@
       "message": "Yahoo 暂不可用",
       "data": [
         {
-          "time": "2023-12-06",
-          "value": 4549.339844
-        },
-        {
           "time": "2023-12-07",
           "value": 4585.589844
         },
@@ -14868,10 +14852,6 @@
       "last_date": "2026-12-04",
       "message": "Yahoo 暂不可用",
       "data": [
-        {
-          "time": "2023-12-06",
-          "value": 378.595428
-        },
         {
           "time": "2023-12-07",
           "value": 383.885223
@@ -17894,10 +17874,6 @@
       "message": "Yahoo 暂不可用",
       "data": [
         {
-          "time": "2023-12-06",
-          "value": 55.080788
-        },
-        {
           "time": "2023-12-07",
           "value": 56.557621
         },
@@ -20918,10 +20894,6 @@
       "last_date": "2026-12-04",
       "message": "Yahoo 暂不可用",
       "data": [
-        {
-          "time": "2023-12-06",
-          "value": 2047.900024
-        },
         {
           "time": "2023-12-07",
           "value": 2046.400024
@@ -23952,10 +23924,6 @@
       "message": "Yahoo 暂不可用",
       "data": [
         {
-          "time": "2023-12-06",
-          "value": 104.150002
-        },
-        {
           "time": "2023-12-07",
           "value": 103.540001
         },
@@ -26985,10 +26953,6 @@
       "message": "Yahoo 暂不可用",
       "data": [
         {
-          "time": "2023-12-06",
-          "value": 189.859299
-        },
-        {
           "time": "2023-12-07",
           "value": 191.784348
         },
@@ -30009,10 +29973,6 @@
       "last_date": "2026-12-04",
       "message": "Yahoo 暂不可用",
       "data": [
-        {
-          "time": "2023-12-06",
-          "value": 360.39505
-        },
         {
           "time": "2023-12-07",
           "value": 362.496063
@@ -33035,10 +32995,6 @@
       "message": "Yahoo 暂不可用",
       "data": [
         {
-          "time": "2023-12-06",
-          "value": 45.299084
-        },
-        {
           "time": "2023-12-07",
           "value": 46.387196
         },
@@ -36059,10 +36015,6 @@
       "last_date": "2026-12-04",
       "message": "Yahoo 暂不可用",
       "data": [
-        {
-          "time": "2023-12-06",
-          "value": 144.520004
-        },
         {
           "time": "2023-12-07",
           "value": 146.880005
@@ -39085,10 +39037,6 @@
       "message": "Yahoo 暂不可用",
       "data": [
         {
-          "time": "2023-12-06",
-          "value": 128.794464
-        },
-        {
           "time": "2023-12-07",
           "value": 135.639282
         },
@@ -42109,10 +42057,6 @@
       "last_date": "2026-12-04",
       "message": "Yahoo 暂不可用",
       "data": [
-        {
-          "time": "2023-12-06",
-          "value": 314.438416
-        },
         {
           "time": "2023-12-07",
           "value": 323.491699
@@ -45135,10 +45079,6 @@
       "message": "Yahoo 暂不可用",
       "data": [
         {
-          "time": "2023-12-06",
-          "value": 239.369995
-        },
-        {
           "time": "2023-12-07",
           "value": 242.639999
         },
@@ -48160,10 +48100,6 @@
       "message": "Yahoo 暂不可用",
       "data": [
         {
-          "time": "2023-12-06",
-          "value": 14146.709961
-        },
-        {
           "time": "2023-12-07",
           "value": 14339.990234
         },
@@ -51184,10 +51120,6 @@
       "last_date": "2026-12-04",
       "message": "Yahoo 暂不可用",
       "data": [
-        {
-          "time": "2023-12-06",
-          "value": 16656.439453
-        },
         {
           "time": "2023-12-07",
           "value": 16628.990234
@@ -54246,10 +54178,6 @@
       "message": "Yahoo 暂不可用",
       "data": [
         {
-          "time": "2023-12-06",
-          "value": 33445.898438
-        },
-        {
           "time": "2023-12-07",
           "value": 32858.308594
         },
@@ -57182,10 +57110,6 @@
       "last_date": "2026-12-04",
       "message": "Yahoo 暂不可用",
       "data": [
-        {
-          "time": "2023-12-06",
-          "value": 16463.259766
-        },
         {
           "time": "2023-12-07",
           "value": 16345.889648
@@ -60148,10 +60072,6 @@
       "message": "Yahoo 暂不可用",
       "data": [
         {
-          "time": "2023-12-06",
-          "value": 2968.933105
-        },
-        {
           "time": "2023-12-07",
           "value": 2966.206055
         },
@@ -63059,17 +62979,13 @@
       "unit": "%",
       "frequency": "daily",
       "source": "美国财政部 / U.S. Treasury",
-      "source_url": "https://home.treasury.gov/treasury-daily-interest-rate-xml-feed",
+      "source_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve",
       "note": "美国财政部官方日度 10Y 收益率，单位为百分比",
       "status": "ok",
       "stale": false,
-      "last_date": "2026-12-03",
+      "last_date": "2026-12-04",
       "message": null,
       "data": [
-        {
-          "time": "2023-12-06",
-          "value": 4.12
-        },
         {
           "time": "2023-12-07",
           "value": 4.14
@@ -66053,6 +65969,10 @@
         {
           "time": "2026-12-03",
           "value": 5.08
+        },
+        {
+          "time": "2026-12-04",
+          "value": 5.01
         }
       ]
     },
@@ -66062,17 +65982,13 @@
       "unit": "%",
       "frequency": "daily",
       "source": "美国财政部 / U.S. Treasury",
-      "source_url": "https://home.treasury.gov/treasury-daily-interest-rate-xml-feed",
+      "source_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve",
       "note": "美国财政部官方日度 10Y 收益率，单位为百分比",
       "status": "ok",
       "stale": false,
-      "last_date": "2026-12-03",
+      "last_date": "2026-12-04",
       "message": null,
       "data": [
-        {
-          "time": "2023-12-06",
-          "value": 1.98
-        },
         {
           "time": "2023-12-07",
           "value": 1.97
@@ -69047,15 +68963,19 @@
         },
         {
           "time": "2026-12-01",
-          "value": 2.88
+          "value": 2.880448
         },
         {
           "time": "2026-12-02",
-          "value": 2.91
+          "value": 2.910988
         },
         {
           "time": "2026-12-03",
-          "value": 2.95
+          "value": 2.949145
+        },
+        {
+          "time": "2026-12-04",
+          "value": 2.903353
         }
       ]
     },
@@ -69065,17 +68985,13 @@
       "unit": "%",
       "frequency": "daily",
       "source": "美国财政部 / U.S. Treasury",
-      "source_url": "https://home.treasury.gov/treasury-daily-interest-rate-xml-feed",
+      "source_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve",
       "note": "财政部 10Y 名义减实际收益率，仅取共同日期；非直接下载 FRED T10YIE",
       "status": "ok",
       "stale": false,
-      "last_date": "2026-12-03",
+      "last_date": "2026-12-04",
       "message": null,
       "data": [
-        {
-          "time": "2023-12-06",
-          "value": 2.14
-        },
         {
           "time": "2023-12-07",
           "value": 2.17
@@ -72050,15 +71966,19 @@
         },
         {
           "time": "2026-12-01",
-          "value": 2.18
+          "value": 2.179552
         },
         {
           "time": "2026-12-02",
-          "value": 2.16
+          "value": 2.159012
         },
         {
           "time": "2026-12-03",
-          "value": 2.13
+          "value": 2.130855
+        },
+        {
+          "time": "2026-12-04",
+          "value": 2.106647
         }
       ]
     },
@@ -72075,10 +71995,6 @@
       "last_date": "2026-11-27",
       "message": null,
       "data": [
-        {
-          "time": "2023-12-06",
-          "value": 0.2458
-        },
         {
           "time": "2023-12-07",
           "value": 0.2399
@@ -78055,7 +77971,7 @@
   },
   "rate_atlas": {
     "state": "success",
-    "as_of": "2026-12-03",
+    "as_of": "2026-12-04",
     "frequency": "daily with monthly step anchor",
     "anchor": {
       "name": "Cleveland Fed 10Y expected inflation",
@@ -88975,14 +88891,14 @@
       {
         "time": "2026-12-01",
         "nominal": 5.06,
-        "real": 2.88,
-        "bei": 2.18,
+        "real": 2.880448,
+        "bei": 2.179552,
         "kw": 0.8733,
         "expected_inflation": 2.66631,
         "anchor_date": "2026-11-01",
-        "inflation_risk_premium": -0.48631,
+        "inflation_risk_premium": -0.486758,
         "expected_real_rate": 1.52039,
-        "rate_risk_premium": 1.35961,
+        "rate_risk_premium": 1.360058,
         "residual": 0.0,
         "bei_gap": -0.0,
         "carried": [
@@ -88992,14 +88908,14 @@
       {
         "time": "2026-12-02",
         "nominal": 5.07,
-        "real": 2.91,
-        "bei": 2.16,
+        "real": 2.910988,
+        "bei": 2.159012,
         "kw": 0.8733,
         "expected_inflation": 2.66631,
         "anchor_date": "2026-11-01",
-        "inflation_risk_premium": -0.50631,
+        "inflation_risk_premium": -0.507298,
         "expected_real_rate": 1.53039,
-        "rate_risk_premium": 1.37961,
+        "rate_risk_premium": 1.380598,
         "residual": 0.0,
         "bei_gap": 0.0,
         "carried": [
@@ -89009,16 +88925,33 @@
       {
         "time": "2026-12-03",
         "nominal": 5.08,
-        "real": 2.95,
-        "bei": 2.13,
+        "real": 2.949145,
+        "bei": 2.130855,
         "kw": 0.8733,
         "expected_inflation": 2.66631,
         "anchor_date": "2026-11-01",
-        "inflation_risk_premium": -0.53631,
+        "inflation_risk_premium": -0.535455,
         "expected_real_rate": 1.54039,
-        "rate_risk_premium": 1.40961,
+        "rate_risk_premium": 1.408755,
         "residual": 0.0,
         "bei_gap": 0.0,
+        "carried": [
+          "kw10y"
+        ]
+      },
+      {
+        "time": "2026-12-04",
+        "nominal": 5.01,
+        "real": 2.903353,
+        "bei": 2.106647,
+        "kw": 0.8733,
+        "expected_inflation": 2.66631,
+        "anchor_date": "2026-11-01",
+        "inflation_risk_premium": -0.559663,
+        "expected_real_rate": 1.47039,
+        "rate_risk_premium": 1.432963,
+        "residual": 0.0,
+        "bei_gap": -0.0,
         "carried": [
           "kw10y"
         ]
@@ -89313,7 +89246,7 @@
     "checks": {
       "bei_tolerance_bp": 2,
       "residual_tolerance_bp": 2,
-      "latest_bei_gap_bp": 0.0,
+      "latest_bei_gap_bp": -0.0,
       "latest_residual_bp": 0.0
     },
     "sources": {
@@ -236929,5 +236862,5 @@
       "tbill": "近 14 个日历日净发行≥500 亿美元为强虹吸"
     }
   },
-  "generated_at": "2026-12-05T04:31:42+00:00"
+  "generated_at": "2026-12-05T23:26:49+00:00"
 }
