@@ -23,17 +23,42 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 ROOT = Path(__file__).resolve().parent
-TREASURY_URL = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml"
-TREASURY_TEXTVIEW_URL = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView"
-# Same publisher, alternate formats, used only when the XML feed fails:
-# the static whole-year XML files and the TextView HTML tables.
-TREASURY_STATIC_XML_URLS = {
-    "daily_treasury_yield_curve": "https://home.treasury.gov/sites/default/files/interest-rates/yield.xml",
-    "daily_treasury_real_yield_curve": "https://home.treasury.gov/sites/default/files/interest-rates/real_yield.xml",
+# Treasury DFU static files (2026-12-04): the TextView page is now a
+# client-side app (empty <table> shell, data via JS), and both the old
+# pages/xml endpoint and the daily-treasury-rates.csv download route 404.
+# Same publisher, static files only — no JavaScript required. Ladder per
+# rate kind: per-year archive CSV -> current-month CSV -> /api/rates
+# current.json -> static yield.xml / real_yield.xml.
+TREASURY_ARCHIVE_BASE = ("https://home.treasury.gov/resource-center/data-chart-center/"
+                         "interest-rates/daily-treasury-rate-archives")
+TREASURY_CURRENT_MONTH_BASE = ("https://home.treasury.gov/resource-center/data-chart-center/"
+                               "interest-rates/current-month")
+TREASURY_API_BASE = "https://home.treasury.gov/api/rates"
+TREASURY_STATIC_XML = {
+    "daily_treasury_yield_curve":
+        "https://home.treasury.gov/sites/default/files/interest-rates/yield.xml",
+    "daily_treasury_real_yield_curve":
+        "https://home.treasury.gov/sites/default/files/interest-rates/real_yield.xml",
 }
-TREASURY_TEXTVIEW_FIELDS = {
-    "daily_treasury_yield_curve": {"2yr": "BC_2YEAR", "5yr": "BC_5YEAR", "10yr": "BC_10YEAR", "30yr": "BC_30YEAR"},
-    "daily_treasury_real_yield_curve": {"5yr": "TC_5YEAR", "10yr": "TC_10YEAR", "30yr": "TC_30YEAR"},
+TREASURY_ARCHIVE_FILE = {
+    "daily_treasury_yield_curve": "par-yield-curve-rates",
+    "daily_treasury_real_yield_curve": "par-real-yield-curve-rates",
+}
+# Years before 2024 live in range archives, not single-year files.
+TREASURY_ARCHIVE_RANGES = {
+    "daily_treasury_yield_curve": [(1990, 1999), (2000, 2009), (2010, 2019), (2020, 2023)],
+    "daily_treasury_real_yield_curve": [(2003, 2009), (2010, 2019), (2020, 2023)],
+}
+TREASURY_CURRENT_MONTH_SLUG = {
+    "daily_treasury_yield_curve": "par-yield-curve",
+    "daily_treasury_real_yield_curve": "par-real-yield-curve",
+}
+# Archive/current-month CSV column per Treasury field.
+TREASURY_ARCHIVE_COLUMNS = {
+    "daily_treasury_yield_curve": {"BC_2YEAR": "2 Yr", "BC_5YEAR": "5 Yr",
+                                   "BC_10YEAR": "10 Yr", "BC_30YEAR": "30 Yr"},
+    "daily_treasury_real_yield_curve": {"TC_5YEAR": "5 YR", "TC_10YEAR": "10 YR",
+                                        "TC_30YEAR": "30 YR"},
 }
 TREASURY_RATE_FIELDS = {
     "dgs2": ("daily_treasury_yield_curve", "BC_2YEAR"),
@@ -870,81 +895,6 @@ def parse_treasury_xml(document, field, start, end):
     return clean_points(rows, start, end)
 
 
-def parse_treasury_static_xml(document, field, start, end):
-    """Parse the static whole-year XML files (QR_BC_CM nominal /
-    QR_TIPS_R-EBB real formats) published next to the Treasury feed."""
-    root = ET.fromstring(document)
-    rows = []
-    for block in root.iter("G_NEW_DATE"):
-        raw_day = block.findtext("NEW_DATE") or block.findtext("TIPS_CURVE_DATE")
-        value = block.find(f".//{field}")
-        rows.append((raw_day, value.text if value is not None else None))
-    return clean_points(rows, start, end)
-
-
-_TREASURY_ROW_RE = re.compile(r"<tr[^>]*>(.*?)</tr>", re.S | re.I)
-_TREASURY_CELL_RE = re.compile(r"<t[dh][^>]*>(.*?)</t[dh]>", re.S | re.I)
-_TREASURY_TAG_RE = re.compile(r"<[^>]+>")
-
-
-def parse_treasury_textview(document, kind, start, end):
-    """Parse the official TextView HTML table for one month into
-    {field: points}; the same published par yields as the XML feed.
-    Tenor columns are mapped from the header row so layout shifts do
-    not silently misassign values."""
-    label_to_field = TREASURY_TEXTVIEW_FIELDS[kind]
-    colmap = None
-    by_field = {field: [] for field in label_to_field.values()}
-    for tr in _TREASURY_ROW_RE.findall(document):
-        cells = [_TREASURY_TAG_RE.sub("", c).replace("\xa0", " ").strip()
-                 for c in _TREASURY_CELL_RE.findall(tr)]
-        if not cells:
-            continue
-        if cells[0].lower().startswith("date"):
-            colmap = {}
-            for i, name in enumerate(cells):
-                field = label_to_field.get(name.lower().replace(" ", "").replace(".", ""))
-                if field:
-                    colmap[field] = i
-            continue
-        if colmap is None or not re.match(r"\d{2}/\d{2}/\d{4}$", cells[0]):
-            continue
-        mm, dd, yyyy = cells[0].split("/")
-        iso = f"{yyyy}-{mm}-{dd}"
-        for field, i in colmap.items():
-            if i < len(cells):
-                by_field[field].append((iso, cells[i]))
-    return {field: clean_points(rows, start, end) for field, rows in by_field.items()}
-
-
-def _treasury_get(url, params=None):
-    """One Treasury document with explicit retries on top of the
-    session's own 429/5xx handling; the feed fails intermittently from
-    hosted runners (HTTP errors, empty bodies, connection resets)."""
-    last_exc = None
-    for attempt in range(3):
-        try:
-            with http_session() as session:
-                response = session.get(url, params=params, timeout=(10, 35))
-            if response.status_code != 200:
-                raise RuntimeError(f"Treasury HTTP {response.status_code}")
-            return response.content
-        except Exception as exc:  # noqa: BLE001 - retried, then re-raised
-            last_exc = exc
-            if attempt < 2:
-                time.sleep(2 * (attempt + 1))
-    raise last_exc
-
-
-def _months_between(first: date, last: date):
-    months = []
-    cursor = date(first.year, first.month, 1)
-    while cursor <= last:
-        months.append(f"{cursor.year:04d}{cursor.month:02d}")
-        cursor = date(cursor.year + (cursor.month == 12), cursor.month % 12 + 1, 1)
-    return months
-
-
 def breakeven_points(nominal, real):
     """Nominal minus real yields in percentage points, only on common dates."""
     real_by_day = {p["time"]: p["value"] for p in real}
@@ -952,96 +902,174 @@ def breakeven_points(nominal, real):
             for p in nominal if p["time"] in real_by_day]
 
 
+def treasury_archive_candidates(kind, year):
+    """Archive CSV URLs for one rate kind and year, single-year file first."""
+    base = TREASURY_ARCHIVE_FILE[kind]
+    names = [f"{base}-{year}.csv"]
+    for lo, hi in TREASURY_ARCHIVE_RANGES[kind]:
+        if lo <= year <= hi:
+            names.append(f"{base}-{lo}-{hi}.csv")
+    return [f"{TREASURY_ARCHIVE_BASE}/{name}" for name in names]
+
+
+def parse_treasury_archive_csv(document, field_by_column):
+    """Archive/current-month CSV: Date MM/DD/YYYY, tenor columns by header.
+
+    Returns raw (day, value) rows per field; the caller runs clean_points
+    once over the merged rows (which dedups across rungs and trims the
+    window), so this parser must not pre-clean. Headers are matched
+    case-insensitively: single-year archives use 'Date' / '2 Yr', range
+    archives use 'date' / '2 yr'.
+    """
+    grouped = {field: [] for field in field_by_column}
+    reader = csv.DictReader(io.StringIO(document))
+    wanted = {column.lower(): field for field, column in field_by_column.items()}
+    for row in reader:
+        lowered = {(k or "").strip().lower(): v for k, v in row.items()}
+        day = (lowered.get("date") or "").strip()
+        for column_lower, field in wanted.items():
+            grouped[field].append((day, lowered.get(column_lower)))
+    return grouped
+
+
+def parse_treasury_current_json(payload, field_by_column):
+    """api/rates/<kind>/current.json: a single latest-day 'current' object.
+
+    Returns raw (day, value) rows per field; see parse_treasury_archive_csv.
+    """
+    current = payload.get("current") or {}
+    day = (current.get("Date") or "").strip()
+    return {field: [(day, current.get(column))]
+            for field, column in field_by_column.items()}
+
+
+def parse_treasury_static_xml(document, fields):
+    """Static yield.xml / real_yield.xml (QR_BC_CM / QR_TIPS_R-EBB).
+
+    <G_NEW_DATE> blocks; nominal dates are NEW_DATE (MM-DD-YYYY), real
+    dates are TIPS_CURVE_DATE (DD-MON-YY). Field tags (BC_*/TC_*) sit in
+    nested G_BC_CAT / G_TC_5YEAR groups. Returns raw (day, value) rows.
+    """
+    grouped = {field: [] for field in fields}
+    root = ET.fromstring(document)
+    for node in root.iter("G_NEW_DATE"):
+        raw = ""
+        for tag in ("NEW_DATE", "TIPS_CURVE_DATE"):
+            el = node.find(tag)
+            if el is not None and (el.text or "").strip():
+                raw = el.text.strip()
+                break
+        day = None
+        for fmt in ("%m-%d-%Y", "%d-%b-%y"):
+            try:
+                day = datetime.strptime(raw, fmt).date().isoformat()
+                break
+            except ValueError:
+                continue
+        if day is None:
+            continue
+        for field in fields:
+            el = node.find(f".//{field}")
+            if el is not None and (el.text or "").strip():
+                grouped[field].append((day, el.text.strip()))
+    return grouped
+
+
 def fetch_treasury_rates(start, end):
     """Official keyless Treasury rates; replace whole histories, never splice sources.
 
-    The pages/xml feed is the primary format, but it fails intermittently
-    from hosted runners (on 2026-12-01 two consecutive evening runs lost
-    the whole curve fetch to it).  Each (kind, field, year) task is now
-    fault-isolated with retries, and a failed year is recovered from the
-    same publisher's alternate formats — the static whole-year XML files,
-    then the TextView HTML tables — before anything is given up.  Only a
-    field that still ends up empty raises, preserving the caller's
-    FRED/cache fallback and its loud failure naming.
+    Ladder per rate kind (nominal / real): per-year archive CSVs, then the
+    current-month CSV, then /api/rates current.json, then the static
+    yield.xml / real_yield.xml — all from home.treasury.gov. A failed
+    year/file only loses that file (warned per file); the call raises only
+    if a whole kind comes back empty, so the caller can fall back to FRED
+    or cached history with an explicit warning instead of a silent freeze.
     """
-    source_fields = sorted(set(TREASURY_RATE_FIELDS.values()))
-    years = list(range(start.year, (end - timedelta(days=1)).year + 1))
-    by_field = {field: {} for _, field in source_fields}
+    kinds = {}
+    for kind, field in sorted(set(TREASURY_RATE_FIELDS.values())):
+        kinds.setdefault(kind, set()).add(field)
+    grouped = {field: [] for _, field in TREASURY_RATE_FIELDS.values()}
 
-    def absorb(field, points):
-        for point in points:
-            by_field[field][point["time"]] = point["value"]
+    def fetch_archive(kind, year):
+        with http_session() as session:
+            for url in treasury_archive_candidates(kind, year):
+                response = session.get(url, timeout=(10, 35))
+                if response.status_code == 404:
+                    continue
+                if response.status_code != 200:
+                    raise RuntimeError(f"Treasury archive HTTP {response.status_code} ({url})")
+                parsed = parse_treasury_archive_csv(
+                    response.text, TREASURY_ARCHIVE_COLUMNS[kind])
+                if not any(rows for rows in parsed.values()):
+                    raise RuntimeError(f"Treasury archive {url} parsed to zero rows")
+                return parsed
+        raise RuntimeError(f"Treasury archive {kind} {year} not found")
 
-    def fetch_year_xml(task):
-        kind, field, year = task
-        document = _treasury_get(TREASURY_URL, params={
-            "data": kind, "field_tdr_date_value": year})
-        # Parse the whole requested year, then trim the assembled history below.
-        points = parse_treasury_xml(document, field, date(year, 1, 1), date(year + 1, 1, 1))
-        if not points:
-            raise RuntimeError(f"Treasury {year} returned no observations")
-        return field, points
-
-    tasks = [(kind, field, year) for kind, field in source_fields for year in years]
-    failed = {}
+    tasks = [(kind, year) for kind in kinds
+             for year in range(start.year, (end - timedelta(days=1)).year + 1)]
     with ThreadPoolExecutor(max_workers=4) as pool:
-        futures = {pool.submit(fetch_year_xml, task): task for task in tasks}
+        futures = {pool.submit(fetch_archive, kind, year): (kind, year)
+                   for kind, year in tasks}
         for future in as_completed(futures):
-            kind, field, year = futures[future]
+            kind, year = futures[future]
             try:
-                _, points = future.result()
-                absorb(field, points)
-            except Exception as exc:  # noqa: BLE001 - isolated, recovered below
-                failed[(kind, field, year)] = exc
+                parsed = future.result()
+            except Exception as exc:
+                print(f"::warning::Treasury archive {kind} {year} failed "
+                      f"({type(exc).__name__}: {exc}); keeping other years")
+                continue
+            for field, points in parsed.items():
+                grouped[field].extend(points)
 
-    for kind, year in sorted({(kind, year) for kind, _, year in failed}):
-        year_start, year_end = date(year, 1, 1), date(year + 1, 1, 1)
-        fields = [field for k, field in source_fields if k == kind]
-        recovered = False
-        static_url = TREASURY_STATIC_XML_URLS.get(kind)
-        if static_url and year == years[-1]:
-            try:
-                document = _treasury_get(static_url)
-                parsed = {field: parse_treasury_static_xml(document, field, year_start, year_end)
-                          for field in fields}
-                if any(parsed.values()):
-                    for field, points in parsed.items():
-                        absorb(field, points)
-                    recovered = True
-                    print(f"Treasury {kind} {year}: XML feed unavailable; "
-                          "recovered via static XML file", flush=True)
-            except Exception:  # noqa: BLE001 - fall through to TextView
-                pass
-        if not recovered:
-            try:
-                before = sum(len(by_field[field]) for field in fields)
-                for yyyymm in _months_between(max(year_start, start),
-                                              min(year_end, end) - timedelta(days=1)):
-                    document = _treasury_get(TREASURY_TEXTVIEW_URL, params={
-                        "type": kind, "field_tdr_date_value_month": yyyymm})
-                    parsed = parse_treasury_textview(
-                        document.decode("utf-8", "replace"), kind, year_start, year_end)
-                    for field, points in parsed.items():
-                        absorb(field, points)
-                if sum(len(by_field[field]) for field in fields) > before:
-                    print(f"Treasury {kind} {year}: XML feed unavailable; "
-                          "recovered via TextView tables", flush=True)
-            except Exception:  # noqa: BLE001 - reported as unrecovered below
-                pass
-
-    for (kind, field, year), exc in sorted(failed.items()):
-        if not any(date(year, 1, 1).isoformat() <= day < date(year + 1, 1, 1).isoformat()
-                   for day in by_field[field]):
-            print(f"::warning::Treasury {kind} {field} {year} unrecovered "
-                  f"({type(exc).__name__})", flush=True)
+    # Top-up rungs: freshest rows first (archives can lag by a day).
+    for kind, fields in kinds.items():
+        columns = TREASURY_ARCHIVE_COLUMNS[kind]
+        slug = TREASURY_CURRENT_MONTH_SLUG[kind]
+        url = f"{TREASURY_CURRENT_MONTH_BASE}/{slug}/csv/current-month.csv"
+        try:
+            with http_session() as session:
+                response = session.get(url, timeout=(10, 35))
+            if response.status_code != 200:
+                raise RuntimeError(f"Treasury current-month HTTP {response.status_code}")
+            parsed = parse_treasury_archive_csv(response.text, columns)
+            for field, rows in parsed.items():
+                grouped[field].extend(rows)
+            last = parsed[sorted(fields)[0]]
+            print(f"Treasury {kind} current-month CSV ok "
+                  f"(last {max((day for day, _ in last if day), default='?')})")
+        except Exception as exc:
+            print(f"::warning::Treasury current-month {kind} failed ({type(exc).__name__})")
+        try:
+            with http_session() as session:
+                response = session.get(f"{TREASURY_API_BASE}/{kind}/current.json",
+                                       timeout=(10, 35))
+            if response.status_code != 200:
+                raise RuntimeError(f"Treasury current.json HTTP {response.status_code}")
+            parsed = parse_treasury_current_json(response.json(), columns)
+            for field, rows in parsed.items():
+                grouped[field].extend(rows)
+        except Exception as exc:
+            print(f"::warning::Treasury current.json {kind} failed ({type(exc).__name__})")
+        try:
+            with http_session() as session:
+                response = session.get(TREASURY_STATIC_XML[kind], timeout=(10, 35))
+            if response.status_code != 200:
+                raise RuntimeError(f"Treasury static XML HTTP {response.status_code}")
+            parsed = parse_treasury_static_xml(response.content, sorted(fields))
+            for field, rows in parsed.items():
+                grouped[field].extend(rows)
+        except Exception as exc:
+            print(f"::warning::Treasury static XML {kind} failed ({type(exc).__name__})")
 
     result = {
-        key: clean_points(by_field[field].items(), start, end)
+        key: clean_points(grouped[field], start, end)
         for key, (_, field) in TREASURY_RATE_FIELDS.items()
     }
-    missing = [key for key, points in result.items() if not points]
-    if missing:
-        raise RuntimeError(f"Treasury returned no observations for {', '.join(sorted(missing))}")
+    empty_kinds = [kind for kind, fields in kinds.items()
+                   if not any(result[key] for key, (_, field) in TREASURY_RATE_FIELDS.items()
+                              if field in fields)]
+    if empty_kinds:
+        raise RuntimeError(f"Treasury returned no observations for {', '.join(empty_kinds)}")
     result["breakeven10y"] = breakeven_points(result["us10y"], result["real10y"])
     return result
 
@@ -1770,7 +1798,7 @@ def main():
                 "source": "FRED", "source_url": f"https://fred.stlouisfed.org/series/{symbol}",
                 "note": "工作日发布；收益率单位为百分比"}
         if from_treasury:
-            meta.update(source="美国财政部 / U.S. Treasury", source_url="https://home.treasury.gov/treasury-daily-interest-rate-xml-feed",
+            meta.update(source="美国财政部 / U.S. Treasury", source_url="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve",
                         symbol={"us10y": "BC_10YEAR", "real10y": "TC_10YEAR", "breakeven10y": "BC_10YEAR - TC_10YEAR"}[key],
                         note="财政部 10Y 名义减实际收益率，仅取共同日期；非直接下载 FRED T10YIE" if key == "breakeven10y"
                         else "美国财政部官方日度 10Y 收益率，单位为百分比")
@@ -1891,7 +1919,7 @@ def main():
     if treasury:
         derived = treasury_derived_liquidity(treasury)
         treasury_meta = {"source": "美国财政部 / U.S. Treasury",
-                         "source_url": "https://home.treasury.gov/treasury-daily-interest-rate-xml-feed"}
+                         "source_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve"}
         _add_fallback("curve_2s10s", derived.get("curve_2s10s"), **treasury_meta,
                       symbol="BC_10YEAR - BC_2YEAR",
                       note="财政部 10Y 与 2Y 名义收益率之差，与 FRED T10Y2Y 同口径；FRED 不可用时自动切换")
@@ -1948,7 +1976,7 @@ def main():
             meta.update(
                 symbol=treasury_field,
                 source="美国财政部 / U.S. Treasury",
-                source_url="https://home.treasury.gov/treasury-daily-interest-rate-xml-feed",
+                source_url="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve",
                 note="美国财政部官方日度实际收益率，单位为百分比" if treasury_field.startswith("TC_")
                 else "美国财政部官方日度名义收益率，单位为百分比",
             )

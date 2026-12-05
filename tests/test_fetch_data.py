@@ -190,6 +190,142 @@ Source:,Euronext,Euronext,Euronext,Euronext
         self.assertEqual(feed.TREASURY_RATE_FIELDS["tips_10y"],
                          ("daily_treasury_real_yield_curve", "TC_10YEAR"))
 
+    def test_treasury_archive_csv_returns_raw_rows_in_file_order(self):
+        document = ('Date,"1 Mo","2 Yr","5 Yr","10 Yr","30 Yr"\n'
+                    '12/03/2026,4.29,4.86,4.92,5.08,5.42\n'
+                    '12/02/2026,4.29,4.86,4.91,5.07,\n'
+                    '12/01/2026,4.30,4.84,4.89,5.06,5.41\n')
+        columns = feed.TREASURY_ARCHIVE_COLUMNS["daily_treasury_yield_curve"]
+        result = feed.parse_treasury_archive_csv(document, columns)
+        self.assertEqual(result["BC_10YEAR"],
+                         [("12/03/2026", "5.08"), ("12/02/2026", "5.07"),
+                          ("12/01/2026", "5.06")])
+        # Null cells pass through raw; clean_points drops them at merge time.
+        self.assertEqual(result["BC_30YEAR"],
+                         [("12/03/2026", "5.42"), ("12/02/2026", ""),
+                          ("12/01/2026", "5.41")])
+
+    def test_treasury_archive_csv_reads_lowercase_range_dialect(self):
+        # Range archives (e.g. par-yield-curve-rates-2020-2023.csv) use
+        # lowercase headers and ascending order.
+        document = ('date,1 mo,2 yr,5 yr,10 yr,30 yr\n'
+                    '12/28/2023,5.57,4.26,3.84,3.88,4.03\n'
+                    '12/29/2023,5.6,4.23,3.84,3.88,4.2\n')
+        columns = feed.TREASURY_ARCHIVE_COLUMNS["daily_treasury_yield_curve"]
+        result = feed.parse_treasury_archive_csv(document, columns)
+        self.assertEqual(result["BC_2YEAR"],
+                         [("12/28/2023", "4.26"), ("12/29/2023", "4.23")])
+        self.assertEqual(result["BC_10YEAR"],
+                         [("12/28/2023", "3.88"), ("12/29/2023", "3.88")])
+
+    def test_treasury_current_json_parses_latest_day(self):
+        payload = {"current": {"Date": "12/03/2026", "2 Yr": "4.86", "10 Yr": "5.08"}}
+        columns = feed.TREASURY_ARCHIVE_COLUMNS["daily_treasury_yield_curve"]
+        result = feed.parse_treasury_current_json(payload, columns)
+        self.assertEqual(result["BC_10YEAR"], [("12/03/2026", "5.08")])
+        self.assertEqual(result["BC_30YEAR"], [("12/03/2026", None)])
+
+    def test_treasury_static_xml_parses_nominal_and_real(self):
+        nominal = ('<QR_BC_CM><LIST_G_NEW_DATE>'
+                   '<G_NEW_DATE><NEW_DATE>12-03-2026</NEW_DATE>'
+                   '<LIST_G_BC_CAT><G_BC_CAT><BC_2YEAR>4.86</BC_2YEAR>'
+                   '<BC_10YEAR>5.08</BC_10YEAR></G_BC_CAT></LIST_G_BC_CAT></G_NEW_DATE>'
+                   '</LIST_G_NEW_DATE></QR_BC_CM>')
+        real = ('<QR_TIPS_R-EBB><LIST_G_NEW_DATE>'
+                '<G_NEW_DATE><TIPS_CURVE_DATE>03-DEC-26</TIPS_CURVE_DATE>'
+                '<LIST_G_TC_5YEAR><G_TC_5YEAR><TC_10YEAR>2.949145</TC_10YEAR>'
+                '</G_TC_5YEAR></LIST_G_TC_5YEAR></G_NEW_DATE>'
+                '</LIST_G_NEW_DATE></QR_TIPS_R-EBB>')
+        self.assertEqual(feed.parse_treasury_static_xml(nominal, ["BC_2YEAR", "BC_10YEAR"]),
+                         {"BC_2YEAR": [("2026-12-03", "4.86")],
+                          "BC_10YEAR": [("2026-12-03", "5.08")]})
+        self.assertEqual(feed.parse_treasury_static_xml(real, ["TC_10YEAR"]),
+                         {"TC_10YEAR": [("2026-12-03", "2.949145")]})
+
+    def test_treasury_archive_candidates_cover_range_years(self):
+        self.assertEqual(
+            feed.treasury_archive_candidates("daily_treasury_yield_curve", 2026),
+            [f"{feed.TREASURY_ARCHIVE_BASE}/par-yield-curve-rates-2026.csv"])
+        self.assertEqual(
+            feed.treasury_archive_candidates("daily_treasury_yield_curve", 2023),
+            [f"{feed.TREASURY_ARCHIVE_BASE}/par-yield-curve-rates-2023.csv",
+             f"{feed.TREASURY_ARCHIVE_BASE}/par-yield-curve-rates-2020-2023.csv"])
+
+    def _fake_treasury_session(self, routes):
+        """routes: (url needle, status_code, text, json payload)."""
+
+        class FakeResponse:
+            def __init__(self, status_code, text="", payload=None):
+                self.status_code = status_code
+                self.text = text
+                self.content = text.encode("utf-8")
+                self._payload = payload
+
+            def json(self):
+                return self._payload
+
+        class FakeSession:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def get(self, url, timeout=None):
+                for needle, status, text, payload in routes:
+                    if needle in url:
+                        return FakeResponse(status, text, payload)
+                return FakeResponse(404, "")
+
+        return FakeSession()
+
+    def test_fetch_treasury_rates_merges_archive_and_current_month(self):
+        nominal_2025 = ('Date,"2 Yr","5 Yr","10 Yr","30 Yr"\n'
+                        '12/31/2025,4.10,4.20,4.30,4.40\n')
+        real_2025 = ('Date,"5 YR","10 YR","30 YR"\n12/31/2025,2.00,2.10,2.20\n')
+        nominal_cm = ('Date,"2 Yr","5 Yr","10 Yr","30 Yr"\n'
+                      '12/03/2026,4.86,4.92,5.08,5.42\n'
+                      '12/02/2026,4.86,4.91,5.07,5.42\n'
+                      '12/01/2026,4.84,4.89,5.06,5.41\n')
+        real_cm = ('Date,"5 YR","10 YR","30 YR"\n12/03/2026,2.77,2.95,3.30\n')
+        nominal_xml = ('<QR_BC_CM><LIST_G_NEW_DATE>'
+                       '<G_NEW_DATE><NEW_DATE>12-03-2026</NEW_DATE>'
+                       '<LIST_G_BC_CAT><G_BC_CAT><BC_2YEAR>4.86</BC_2YEAR>'
+                       '<BC_10YEAR>5.08</BC_10YEAR></G_BC_CAT></LIST_G_BC_CAT>'
+                       '</G_NEW_DATE></LIST_G_NEW_DATE></QR_BC_CM>')
+        real_xml = ('<QR_TIPS_R-EBB><LIST_G_NEW_DATE>'
+                    '<G_NEW_DATE><TIPS_CURVE_DATE>03-DEC-26</TIPS_CURVE_DATE>'
+                    '<LIST_G_TC_5YEAR><G_TC_5YEAR><TC_10YEAR>2.95</TC_10YEAR>'
+                    '</G_TC_5YEAR></LIST_G_TC_5YEAR></G_NEW_DATE>'
+                    '</LIST_G_NEW_DATE></QR_TIPS_R-EBB>')
+        routes = [
+            ("par-yield-curve-rates-2025.csv", 200, nominal_2025, None),
+            ("par-real-yield-curve-rates-2025.csv", 200, real_2025, None),
+            ("current-month/par-yield-curve/csv", 200, nominal_cm, None),
+            ("current-month/par-real-yield-curve/csv", 200, real_cm, None),
+            ("daily_treasury_yield_curve/current.json", 200, "",
+             {"current": {"Date": "12/03/2026", "2 Yr": "4.86", "10 Yr": "5.08"}}),
+            ("daily_treasury_real_yield_curve/current.json", 200, "",
+             {"current": {"Date": "12/03/2026", "10 YR": "2.95"}}),
+            ("/yield.xml", 200, nominal_xml, None),
+            ("real_yield.xml", 200, real_xml, None),
+        ]
+        fake_session = self._fake_treasury_session(routes)
+        with patch.object(feed, "http_session", return_value=fake_session):
+            result = feed.fetch_treasury_rates(date(2025, 1, 1), date(2026, 12, 4))
+        # 2026 archive files 404 in the fake, so Dec 2026 arrives via the
+        # current-month CSV rung; 2025 arrives via the archive rung.
+        self.assertEqual(result["dgs10"][-1], {"time": "2026-12-03", "value": 5.08})
+        self.assertEqual(result["dgs10"][0], {"time": "2025-12-31", "value": 4.3})
+        self.assertEqual(result["real10y"][-1], {"time": "2026-12-03", "value": 2.95})
+        self.assertEqual(result["breakeven10y"][-1], {"time": "2026-12-03", "value": 2.13})
+
+    def test_fetch_treasury_rates_raises_when_both_kinds_empty(self):
+        fake_session = self._fake_treasury_session([])
+        with patch.object(feed, "http_session", return_value=fake_session):
+            with self.assertRaisesRegex(RuntimeError, "no observations"):
+                feed.fetch_treasury_rates(date(2025, 1, 1), date(2026, 12, 4))
+
     def test_merge_series_points_never_drops_points_at_window_end(self):
         old = [{"time": "2026-01-30", "value": 1.0}, {"time": "2026-02-01", "value": 2.0}]
         merged = feed.merge_series_points(old, [], self.start, self.end)
@@ -231,30 +367,6 @@ Source:,Euronext,Euronext,Euronext,Euronext
                                           {"time": "2026-11-30", "value": 4.0},
                                           {"time": "2026-12-01", "value": 4.15}])
 
-    def test_treasury_static_xml_parsers(self):
-        nominal = ("<QR_BC_CM><LIST_G_WEEK_OF_MONTH><G_WEEK_OF_MONTH><LIST_G_NEW_DATE>"
-                   "<G_NEW_DATE><NEW_DATE>01-30-2026</NEW_DATE><BC_2YEAR>3.9</BC_2YEAR>"
-                   "<BC_10YEAR>4.2</BC_10YEAR></G_NEW_DATE></LIST_G_NEW_DATE>"
-                   "</G_WEEK_OF_MONTH></LIST_G_WEEK_OF_MONTH></QR_BC_CM>")
-        self.assertEqual(feed.parse_treasury_static_xml(nominal, "BC_10YEAR", self.start, self.end),
-                         [{"time": "2026-01-30", "value": 4.2}])
-        real = ("<QR_TIPS_R-EBB><LIST_G_NEW_DATE><G_NEW_DATE>"
-                "<TIPS_CURVE_DATE>30-JAN-26</TIPS_CURVE_DATE><LIST_G_TC_5YEAR><G_TC_5YEAR>"
-                "<TC_5YEAR> 1.8</TC_5YEAR><TC_10YEAR> 2.0</TC_10YEAR></G_TC_5YEAR>"
-                "</LIST_G_TC_5YEAR></G_NEW_DATE></LIST_G_NEW_DATE></QR_TIPS_R-EBB>")
-        self.assertEqual(feed.parse_treasury_static_xml(real, "TC_10YEAR", self.start, self.end),
-                         [{"time": "2026-01-30", "value": 2.0}])
-
-    def test_treasury_textview_parser_maps_header_columns(self):
-        document = ("<table><tr><th>Date</th><th>1 Mo</th><th>2 Yr</th><th>5 Yr</th>"
-                    "<th>10 Yr</th><th>30 Yr</th></tr>"
-                    "<tr><td>01/30/2026</td><td>3.6</td><td>3.9</td><td>4.0</td>"
-                    "<td>4.2</td><td>4.8</td></tr></table>")
-        parsed = feed.parse_treasury_textview(document, "daily_treasury_yield_curve",
-                                              self.start, self.end)
-        self.assertEqual(parsed["BC_2YEAR"], [{"time": "2026-01-30", "value": 3.9}])
-        self.assertEqual(parsed["BC_10YEAR"], [{"time": "2026-01-30", "value": 4.2}])
-
     def test_degraded_treasury_history_merges_with_retained_before_guard(self):
         old = {"data": [{"time": "2026-01-28", "value": 4.0},
                         {"time": "2026-01-29", "value": 4.1},
@@ -265,28 +377,6 @@ Source:,Euronext,Euronext,Euronext,Euronext
         self.assertEqual(result["status"], "ok")
         self.assertEqual(len(result["data"]), 3)
         self.assertEqual(result["data"][-1], {"time": "2026-01-30", "value": 4.25})
-
-    def test_treasury_rates_recovers_via_static_xml_when_feed_down(self):
-        nominal = ("<QR_BC_CM><LIST_G_NEW_DATE><G_NEW_DATE><NEW_DATE>01-30-2026</NEW_DATE>"
-                   "<BC_2YEAR>3.9</BC_2YEAR><BC_5YEAR>4.0</BC_5YEAR><BC_10YEAR>4.2</BC_10YEAR>"
-                   "<BC_30YEAR>4.8</BC_30YEAR></G_NEW_DATE></LIST_G_NEW_DATE></QR_BC_CM>")
-        real = ("<QR_TIPS_R-EBB><LIST_G_NEW_DATE><G_NEW_DATE>"
-                "<TIPS_CURVE_DATE>30-JAN-26</TIPS_CURVE_DATE><G_TC_5YEAR><TC_5YEAR>1.8</TC_5YEAR>"
-                "<TC_10YEAR>2.0</TC_10YEAR><TC_30YEAR>2.6</TC_30YEAR></G_TC_5YEAR></G_NEW_DATE>"
-                "</LIST_G_NEW_DATE></QR_TIPS_R-EBB>")
-
-        def fake_get(url, params=None):
-            if url == feed.TREASURY_URL:
-                raise RuntimeError("Treasury HTTP 404")
-            if "real_yield" in url:
-                return real.encode()
-            return nominal.encode()
-
-        with patch.object(feed, "_treasury_get", side_effect=fake_get):
-            result = feed.fetch_treasury_rates(self.start, self.end)
-        self.assertEqual(result["dgs10"], [{"time": "2026-01-30", "value": 4.2}])
-        self.assertEqual(result["tips_10y"], [{"time": "2026-01-30", "value": 2.0}])
-        self.assertEqual(result["breakeven10y"], [{"time": "2026-01-30", "value": 2.2}])
 
     def test_staleness(self):
         result = feed.make_series(self.meta, [{"time": "2026-01-01", "value": -0.1}], {}, self.start, self.end)
