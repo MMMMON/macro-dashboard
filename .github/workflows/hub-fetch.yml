@@ -1,0 +1,149 @@
+name: hub-fetch
+
+# Public-repo runner for macro-hub's daily fetch pipeline: checks out macro-hub
+# with a repo-scoped deploy key, runs its fetch pipeline and snapshot refreshes,
+# and commits the data back to macro-hub. Exists because macro-hub is private
+# and its Actions quota is exhausted; this repo is public (Actions free).
+on:
+  schedule:
+    # Main update 22:30 UTC (23:30 Berlin), lands ~00:15 Berlin (< 01:00 line).
+    - cron: "30 22 * * 1-5"
+    # Backup slot in case GitHub drops the main schedule.
+    - cron: "10 23 * * 1-5"
+    # Supplementary 14:30 UTC (~15:30 Berlin) for lagging official series.
+    - cron: "30 14 * * 1-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# Separate group from this repo's own macro-data-update workflows: no mutual
+# cancellation. Runs in this group queue serially to avoid racing commits.
+concurrency:
+  group: hub-fetch
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout macro-hub (deploy key)
+        uses: actions/checkout@v4
+        with:
+          repository: MMMMON/macro-hub
+          ssh-key: ${{ secrets.HUB_DEPLOY_KEY }}
+          path: hub
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install original macro-dashboard pipeline deps
+        working-directory: hub
+        run: pip install -r boards/macro-dashboard/pipeline/requirements.txt
+      - name: Fetch all sources
+        working-directory: hub
+        run: python scripts/fetch_all.py
+      - name: Refresh China-group board snapshots (Access service token)
+        working-directory: hub
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          fetch_board() {
+            # 可靠性（2026-12-02 run 46790900640 教训）：旧写法 curl -sf 把退出码/HTTP 状态
+            # 全吞了，令牌失效时四张板＋NZ 全部静默失败、只剩一行笼统 warning。
+            # 现：不用 -f、逐次打印 curl rc / HTTP 状态 / 字节数；3 次尝试、退避 20s/40s；
+            # 超时 600s（muyuan 端点约 19.9MB 大响应）；JSON 校验失败单独点名。
+            url="$1"; dest="$2"
+            tmp="$(mktemp)"; errlog="$(mktemp)"
+            attempt=1
+            while [ "$attempt" -le 3 ]; do
+              : > "$errlog"; : > "$tmp"
+              rc=0
+              http_code="$(curl -sS --max-time 600 -o "$tmp" -w '%{http_code}' \
+                -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+                -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
+                "$url" 2>"$errlog")" || rc=$?
+              bytes="$(wc -c < "$tmp" | tr -d ' ')"
+              if [ "$rc" -ne 0 ]; then
+                echo "::warning::fetch_board $dest attempt $attempt/3: curl rc=$rc http=${http_code:-000} bytes=$bytes error: $(cat "$errlog")"
+              elif [ "$http_code" != "200" ]; then
+                echo "::warning::fetch_board $dest attempt $attempt/3: HTTP $http_code bytes=$bytes"
+              elif python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert d.get('observationDate')" "$tmp" 2>"$errlog"; then
+                mv "$tmp" "$dest"
+                echo "updated $dest <- $url (HTTP 200, $bytes bytes, attempt $attempt)"
+                rm -f "$errlog"
+                return 0
+              else
+                echo "::warning::fetch_board $dest attempt $attempt/3: JSON validation failed: $(cat "$errlog")"
+              fi
+              attempt=$((attempt+1))
+              if [ "$attempt" -le 3 ]; then sleep $(( (attempt-1) * 20 )); fi
+            done
+            echo "::warning::snapshot refresh failed for $dest ($url) after 3 attempts; keeping previous snapshot"
+            rm -f "$tmp" "$errlog"
+          }
+          fetch_board "https://china-macro-dashboard.nuobeierczw.workers.dev/api/dashboard" boards/china-funding/api/dashboard
+          fetch_board "https://china-macro-dashboard.nuobeierczw.workers.dev/api/dashboard" boards/industrial-receivables/api/dashboard
+          fetch_board "https://a-share-style-dashboard.nuobeierczw.workers.dev/api/dashboard" boards/a-share-style/api/dashboard
+          fetch_board "https://muyuan-dashboard.nuobeierczw.workers.dev/api/dashboard" boards/muyuan/api/dashboard
+          tmp="$(mktemp)"
+          if curl -sf --max-time 120 -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" "https://china-macro-dashboard.nuobeierczw.workers.dev/chinabond-ncd.json" -o "$tmp" \
+             && python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$tmp"; then
+            mv "$tmp" boards/china-funding/chinabond-ncd.json
+            echo "updated boards/china-funding/chinabond-ncd.json"
+          else
+            echo "::warning::chinabond-ncd.json not refreshed (source may not serve it); keeping archived copy"
+            rm -f "$tmp"
+          fi
+          python3 -c "import json; [print(p, 'observationDate =', json.load(open(p)).get('observationDate')) for p in ('boards/china-funding/api/dashboard','boards/industrial-receivables/api/dashboard','boards/a-share-style/api/dashboard','boards/muyuan/api/dashboard')]"
+      - name: Refresh New Zealand board snapshot (Access service token)
+        working-directory: hub
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          tmp="$(mktemp)"
+          if curl -sf --max-time 300 -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" "https://nz-open-economy-dashboard.pages.dev/api/dashboard" -o "$tmp" \
+             && python3 scripts/sanitize_nz_snapshot.py "$tmp"; then
+            mv "$tmp" boards/new-zealand/api/dashboard
+            echo "updated boards/new-zealand/api/dashboard"
+          else
+            echo "::warning::NZ snapshot refresh failed; keeping previous snapshot"
+            rm -f "$tmp"
+          fi
+      - name: Commit data
+        working-directory: hub
+        run: |
+          git config user.name "macro-hub-bot"
+          git config user.email "actions@users.noreply.github.com"
+          FILES="data/ boards/macro-dashboard/data.json boards/macro-dashboard/economic_calendar.json boards/macro-dashboard/macro-data.json boards/macro-dashboard/liquidity-runtime.js liquidity-runtime.js boards/china-funding/api/dashboard boards/industrial-receivables/api/dashboard boards/a-share-style/api/dashboard boards/muyuan/api/dashboard boards/china-funding/chinabond-ncd.json boards/new-zealand/api/dashboard boards/micro-debt/data.json"
+          git add $FILES
+          git diff --cached --quiet || git commit -m "data: daily fetch $(date -u +%F)"
+          # 落库收敛（2026-12-02 run 46790900640 教训）：旧做法 pull --rebase 在生成文件上
+          # 一冲突就整档失败、拉到的数据全丢。快照/data 都是生成物，改走收敛逻辑：
+          # 抓远端最新 -> 本档提交软重置到远端尖端（工作区生成文件原样保留、以本档为准）
+          # -> 重新暂存提交 -> push；push 被抢先则循环重试 3 次，保证「拉到了就落得了」。
+          attempt=1
+          while [ "$attempt" -le 3 ]; do
+            git fetch origin "main"
+            git reset --soft "origin/main"
+            git add $FILES
+            if git diff --cached --quiet; then
+              echo "working tree matches origin/main; nothing to commit"
+            else
+              git commit -m "data: daily fetch $(date -u +%F)"
+            fi
+            if git push origin "HEAD:main"; then
+              echo "pushed on attempt $attempt"
+              break
+            fi
+            echo "::warning::push attempt $attempt rejected; re-syncing with origin and retrying"
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::push failed after 3 attempts"
+              exit 1
+            fi
+            attempt=$((attempt+1))
+            sleep $((attempt * 10))
+          done
