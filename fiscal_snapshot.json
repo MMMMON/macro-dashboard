@@ -1,10 +1,10 @@
 {
   "series": {},
   "debt": {
-    "date": "2026-12-04",
-    "heldByPublic": 33053363393257.58,
-    "intragovernmental": 7754331832292.92,
-    "total": 40807695225550.5
+    "date": "2026-12-07",
+    "heldByPublic": 33054156790911.22,
+    "intragovernmental": 7772682459942.54,
+    "total": 40826839250853.76
   },
   "averageInterest": {
     "date": "2026-11-30",
@@ -14,17 +14,17 @@
   "auctions": [
     {
       "term": "10-Year",
-      "auctionDate": "2026-11-10",
+      "auctionDate": "2026-12-08",
       "cusip": "91282CRX1",
-      "securityTerm": "10-Year",
-      "reopening": false,
-      "offering": 42000000000.0,
-      "highYield": 5.02,
-      "bidToCover": 2.46,
-      "indirectShare": 61.227335874571196,
-      "directShare": 29.00071550639216,
-      "dealerShare": 9.771948619036646,
-      "stress": 50.82403719928694,
+      "securityTerm": "9-Year 11-Month",
+      "reopening": true,
+      "offering": 39000000000.0,
+      "highYield": 4.977,
+      "bidToCover": 2.64,
+      "indirectShare": 73.40521834643698,
+      "directShare": 22.59324006998119,
+      "dealerShare": 4.001541583581823,
+      "stress": 30.31950164440154,
       "shareBasis": "competitive-awards",
       "tail": null
     },
@@ -62,6 +62,22 @@
     }
   ],
   "auctionHistory": [
+    {
+      "term": "10-Year",
+      "auctionDate": "2026-12-08",
+      "cusip": "91282CRX1",
+      "securityTerm": "9-Year 11-Month",
+      "reopening": true,
+      "offering": 39000000000.0,
+      "highYield": 4.977,
+      "bidToCover": 2.64,
+      "indirectShare": 73.40521834643698,
+      "directShare": 22.59324006998119,
+      "dealerShare": 4.001541583581823,
+      "stress": 30.31950164440154,
+      "shareBasis": "competitive-awards",
+      "tail": null
+    },
     {
       "term": "20-Year",
       "auctionDate": "2026-11-18",
@@ -4020,5 +4036,5 @@
     "FRED DFF: The read operation timed out",
     "FRED THREEFYTP10: The read operation timed out"
   ],
-  "generatedAt": "2026-12-08T08:42:24Z"
+  "generatedAt": "2026-12-08T23:31:11Z"
 }
