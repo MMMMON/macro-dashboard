@@ -1,10 +1,10 @@
 {
   "series": {},
   "debt": {
-    "date": "2026-12-07",
-    "heldByPublic": 33054156790911.22,
-    "intragovernmental": 7772682459942.54,
-    "total": 40826839250853.76
+    "date": "2026-12-08",
+    "heldByPublic": 33040067186826.02,
+    "intragovernmental": 7786433142721.16,
+    "total": 40826500329547.18
   },
   "averageInterest": {
     "date": "2026-11-30",
@@ -4036,5 +4036,5 @@
     "FRED DFF: The read operation timed out",
     "FRED THREEFYTP10: The read operation timed out"
   ],
-  "generatedAt": "2026-12-09T08:04:17Z"
+  "generatedAt": "2026-12-09T23:31:20Z"
 }
