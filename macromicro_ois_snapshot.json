@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "observed_date": "2026-12-04",
-  "captured_at": "2026-12-04T07:56:25Z",
+  "observed_date": "2026-12-08",
+  "captured_at": "2026-12-09T07:58:11Z",
   "source": "MacroMicro public US Overnight Indexed Swaps chart",
   "source_url": "https://sc.macromicro.me/charts/115044/us-overnight-indexed-swaps",
   "values": {
-    "1m": 4.18,
-    "3m": 4.29,
-    "6m": 4.47,
-    "1y": 4.71,
-    "2y": 4.75,
-    "10y": 4.72,
-    "30y": 4.8
+    "1m": 4.2,
+    "3m": 4.28,
+    "6m": 4.44,
+    "1y": 4.66,
+    "2y": 4.66,
+    "10y": 4.62,
+    "30y": 4.72
   },
   "usage": "view_only_reference",
   "note": "人工网页快照；自 2026-12-01 起按用户决定同时追加进 data.json 历史序列（仅追加实际读到的日期，不回填、不编造）"
