@@ -3,7 +3,7 @@
 const COLORS = ['#9d2933', '#315f8a', '#c28a1b', '#2b7a78', '#617a3f', '#765797', '#c45d48'];
 const PANELS = [
   { id: 'crypto', title: 'BTC / ETH / 黄金', subtitle: '比特币、以太坊与 COMEX 黄金期货', keys: ['btc', 'eth', 'gold'], axes: ['left', 'right', 'right'], labels: ['BTC · USD', 'ETH · USD / 黄金 · USD/盎司'] },
-  { id: 'ratios', title: 'BTC / 黄金 与 金银比', subtitle: '1 BTC 折合黄金盎司数 × 黄金/白银价格比', keys: ['btc_xau', 'xau_xag'], axes: ['right', 'right'], labels: ['', '比率'] },
+  { id: 'ratios', title: 'BTC / 黄金 与 金银比', subtitle: '1 BTC 折合黄金盎司数 × 黄金/白银价格比', keys: ['btc_xau', 'xau_xag'], axes: ['left', 'right'], labels: ['BTC/黄金 · 盎司', '黄金/白银 · 倍'], percentiles: true },
   { id: 'bonds-oil', title: '中美国债与原油', subtitle: '十年期国债收益率 × WTI 原油期货', keys: ['us10y', 'cn10y', 'oil'], axes: ['left', 'left', 'right'], labels: ['国债收益率 · %', '原油 · USD/桶'] },
   { id: 'sp500', title: '美股核心指数与半导体', subtitle: 'S&P 500 / QQQ / SOXX', keys: ['sp500', 'qqq', 'soxx'], normalized: true, axes: ['right', 'right', 'right'], labels: ['', '区间首个共同交易日 = 100'] },
   { id: 'gold-dollar', title: '黄金与美元', subtitle: 'COMEX 黄金期货 × 美元指数', keys: ['gold', 'dxy'], axes: ['left', 'right'], labels: ['黄金 · USD/盎司', 'DXY · 点'] },
@@ -24,6 +24,14 @@ function element(tag, className, text) {
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
+}
+
+function percentileOf(values, p) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const rank = (p / 100) * (sorted.length - 1);
+  const lo = Math.floor(rank);
+  const frac = rank - lo;
+  return sorted[lo] + frac * (sorted[Math.min(lo + 1, sorted.length - 1)] - sorted[lo]);
 }
 
 function alphaColor(hex, opacity) {
@@ -163,7 +171,7 @@ function initializeCharts() {
       button.addEventListener('focus', () => previewSeries(card, key));
       button.addEventListener('blur', () => restoreSeriesStyle(card));
       legend.append(button);
-      return { key, line, label, value, button, color: COLORS[i], latest: null, data: [] };
+      return { key, line, label, value, button, color: COLORS[i], latest: null, data: [], percentileLines: [] };
     });
     card.lines = lines;
     registerChartAnnotations(card, plot, wrap);
@@ -216,6 +224,21 @@ function renderCharts() {
       }
       item.data = points;
       item.line.setData(points);
+      for (const priceLine of item.percentileLines) item.line.removePriceLine(priceLine);
+      item.percentileLines = [];
+      if (config.percentiles) {
+        const all = (series?.data || []).map(p => p.value);
+        if (all.length >= 2) {
+          for (const p of [80, 20]) {
+            const value = percentileOf(all, p);
+            item.percentileLines.push(item.line.createPriceLine({
+              price: value, color: alphaColor(item.color, 0.55), lineWidth: 1,
+              lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: false,
+              title: `${p} 分位 ${number(value)}`,
+            }));
+          }
+        }
+      }
       item.latest = points.at(-1)?.value;
       item.value.textContent = Number.isFinite(item.latest) ? number(item.latest) : '—';
       const axis = config.axes?.[i];
