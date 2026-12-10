@@ -408,6 +408,7 @@ Source:,Euronext,Euronext,Euronext,Euronext
             path.write_bytes(before)
             with patch('sys.argv', ['fetch_data.py', '--output', str(path)]), \
                  patch.object(feed, 'fetch_yahoo', return_value={}), \
+                 patch.object(feed, 'fetch_yahoo_ratio_history', return_value={}), \
                  patch.object(feed, 'fetch_treasury_rates', return_value={}), \
                  patch.object(feed, 'fetch_kw_official', side_effect=RuntimeError), \
                  patch.object(feed, 'fetch_fred_series', side_effect=RuntimeError), \

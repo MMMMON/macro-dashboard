@@ -1149,6 +1149,45 @@ def fetch_yahoo(start: date, end: date):
     return result
 
 
+# The ratio panel (02) is the one place that wants more than the standard
+# window: its components are re-downloaded from this floor so each ratio
+# spans everything the source offers (GC=F/SI=F from 2000-08, BTC-USD from
+# 2014-09). Display series for the same symbols keep the standard window.
+RATIO_HISTORY_START = date(2000, 1, 1)
+
+
+def fetch_yahoo_ratio_history(end: date):
+    """Long-history adjusted closes for the ratio components only.
+
+    Same tickers and adjusted-close basis as fetch_yahoo, downloaded per
+    symbol with the same retry shape. A symbol that fails or returns
+    nothing maps to an empty list; the caller then retains the prior
+    ratio via make_series instead of erasing history.
+    """
+    session = None
+    if os.getenv("YFINANCE_CA_BUNDLE"):
+        from curl_cffi.requests import Session
+        session = Session(impersonate="chrome", verify=os.environ["YFINANCE_CA_BUNDLE"])
+    result = {}
+    for key in ("btc", "gold", "silver"):
+        symbol = YAHOO[key][0]
+        points = []
+        for attempt in range(2):
+            try:
+                frame = yf.download(symbol, start=RATIO_HISTORY_START.isoformat(),
+                                    end=end.isoformat(), auto_adjust=True,
+                                    progress=False, threads=False, timeout=25,
+                                    multi_level_index=False, session=session)
+                points = clean_points(frame["Close"].items(), RATIO_HISTORY_START, end)
+                if points:
+                    break
+            except Exception:
+                pass
+            time.sleep(attempt + 1)
+        result[key] = points
+    return result
+
+
 def make_series(meta, points, old, start, end, error=None):
     previous = clean_points(((p["time"], p["value"]) for p in old.get("data", [])), start, end)
     # Regressive/short responses are outages, not permission to erase history.
@@ -1770,10 +1809,21 @@ def main():
             meta["stale_business_days"] = 1
         series[key] = make_series(meta, yahoo.get(key, []), old.get(key, {}), start, end,
                                   "Yahoo 暂不可用")
-    # Cross-market ratios derived from the component series above. Points are
-    # computed from the components' final (fresh or retained) data on common
-    # dates only; when a component is itself cached the ratio is labelled
-    # cached as well, so the panel footer keeps flagging it.
+    # Cross-market ratios derived from long-history component downloads
+    # (fetch_yahoo_ratio_history), not from the windowed display series
+    # above: each ratio spans the full history its components share. Under
+    # --skip-yahoo the retained display series stand in, and make_series'
+    # anti-regression guard then keeps the longer retained ratio rather
+    # than shrinking it back to the display window.
+    ratio_history = {}
+    if args.skip_yahoo:
+        ratio_history = {key: series[key]["data"] for key in ("btc", "gold", "silver")}
+    else:
+        print("Fetching Yahoo long history for ratios...", flush=True)
+        try:
+            ratio_history = fetch_yahoo_ratio_history(end)
+        except Exception as exc:
+            print(f"::warning::Yahoo ratio history failed ({type(exc).__name__})")
     ratio_specs = {
         "btc_xau": ("btc", "gold", {
             "name": "BTC/黄金", "symbol": "BTC-USD / GC=F", "unit": "盎司/BTC",
@@ -1787,13 +1837,14 @@ def main():
                 "source": "Yahoo Finance / yfinance（计算值）",
                 "source_url": "https://finance.yahoo.com/quote/GC=F/",
                 "stale_days": 7, "stale_business_days": 1}
-        points = ratio_points(series[num_key]["data"], series[den_key]["data"])
-        entry = make_series(meta, points, old.get(key, {}), start, end,
+        points = ratio_points(ratio_history.get(num_key, []),
+                              ratio_history.get(den_key, []))
+        entry = make_series(meta, points, old.get(key, {}), RATIO_HISTORY_START, end,
                             "成分序列无共同交易日")
-        degraded = [k for k in (num_key, den_key) if series[k]["status"] != "ok"]
+        degraded = [k for k in (num_key, den_key) if not ratio_history.get(k)]
         if degraded and entry["data"] and entry["status"] == "ok":
             entry["status"] = "cached"
-            entry["message"] = f"成分 {'/'.join(degraded)} 使用缓存，比率按其缓存值计算"
+            entry["message"] = f"成分 {'/'.join(degraded)} 长历史暂不可用，比率沿用上次有效数据"
         series[key] = entry
     treasury = {}
     treasury_attempted = False
