@@ -1,0 +1,51 @@
+name: muyuan-fetch
+
+# Public-repo runner for the Muyuan supply-observation refresh: checks out the
+# private public-market-risk-dashboard repo with a read-only deploy key and
+# runs its original muyuan-data pipeline unchanged (supply-public collector +
+# collect.mjs publish to the muyuan worker). The worker's own cron covers the
+# main snapshot; this workflow is the only producer of industryExternal
+# (Mysteel storage / sow structure / listed-hog monthly observations).
+# Exists because the private repo's Actions quota is exhausted; this repo is
+# public (Actions free). The private workflow stays disabled.
+on:
+  schedule:
+    - cron: '50 9,14 * * 1-5'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: muyuan-fetch
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: pmrd
+    steps:
+      - name: Checkout public-market-risk-dashboard (deploy key)
+        uses: actions/checkout@v4
+        with:
+          repository: MMMON/public-market-risk-dashboard
+          ssh-key: ${{ secrets.PMRD_DEPLOY_KEY }}
+          path: pmrd
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Collect free pig-industry observations
+        continue-on-error: true
+        run: |
+          python -m pip install --disable-pip-version-check requests beautifulsoup4 pymupdf
+          python scripts/china-updates/supply-public-collector.py --output supply-observations.json
+      - name: Collect and publish validated snapshot
+        env:
+          DATA_INGEST_SECRET: ${{ secrets.MUYUAN_INGEST_SECRET }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: node scripts/china-updates/collect.mjs muyuan
