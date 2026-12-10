@@ -1,5 +1,7 @@
 /data.json
   Cache-Control: no-cache, max-age=0, must-revalidate
+/main.js
+  Cache-Control: no-cache, max-age=0, must-revalidate
 /macro-data.json
   Cache-Control: public, max-age=300, must-revalidate
 /economic_calendar.json

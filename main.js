@@ -3,7 +3,7 @@
 const COLORS = ['#9d2933', '#315f8a', '#c28a1b', '#2b7a78', '#617a3f', '#765797', '#c45d48'];
 const PANELS = [
   { id: 'crypto', title: 'BTC / ETH / 黄金', subtitle: '比特币、以太坊与 COMEX 黄金期货', keys: ['btc', 'eth', 'gold'], axes: ['left', 'right', 'right'], labels: ['BTC · USD', 'ETH · USD / 黄金 · USD/盎司'] },
-  { id: 'ratios', title: 'BTC / 黄金 与 金银比', subtitle: '1 BTC 折合黄金盎司数 × 黄金/白银价格比', keys: ['btc_xau', 'xau_xag'], axes: ['left', 'right'], labels: ['BTC/黄金 · 盎司', '黄金/白银 · 倍'], percentiles: true },
+  { id: 'ratios', title: 'BTC / 黄金 与 金银比', subtitle: '1 BTC 折合黄金盎司数 × 黄金/白银价格比', keys: ['btc_xau', 'xau_xag'], axes: ['left', 'right'], labels: ['BTC/黄金 · 盎司', '黄金/白银 · 倍'], percentiles: true, defaultAll: true },
   { id: 'bonds-oil', title: '中美国债与原油', subtitle: '十年期国债收益率 × WTI 原油期货', keys: ['us10y', 'cn10y', 'oil'], axes: ['left', 'left', 'right'], labels: ['国债收益率 · %', '原油 · USD/桶'] },
   { id: 'sp500', title: '美股核心指数与半导体', subtitle: 'S&P 500 / QQQ / SOXX', keys: ['sp500', 'qqq', 'soxx'], normalized: true, axes: ['right', 'right', 'right'], labels: ['', '区间首个共同交易日 = 100'] },
   { id: 'gold-dollar', title: '黄金与美元', subtitle: 'COMEX 黄金期货 × 美元指数', keys: ['gold', 'dxy'], axes: ['left', 'right'], labels: ['黄金 · USD/盎司', 'DXY · 点'] },
@@ -14,6 +14,7 @@ const PANELS = [
 ];
 let snapshot;
 let selectedRange = '6M';
+let rangeTouched = false;
 let busy = false;
 const cards = [];
 const $ = (id) => document.getElementById(id);
@@ -204,7 +205,7 @@ function renderCharts() {
     const { config, chart, lines, empty, foot } = card;
     const dates = lines.flatMap(item => snapshot.series[item.key]?.data.map(p => p.time) || []);
     const last = dates.length ? dates.reduce((a, b) => a > b ? a : b) : new Date().toISOString().slice(0, 10);
-    const start = rangeStart(last);
+    const start = config.defaultAll && !rangeTouched ? '0000-01-01' : rangeStart(last);
     const filtered = lines.map(item => (snapshot.series[item.key]?.data || []).filter(p => p.time >= start));
     let baseDay;
     if (config.normalized) {
@@ -316,7 +317,7 @@ async function loadData() {
   busy = true;
   $('refresh').disabled = true;
   try {
-    const response = await fetch('./macro-data.json', { cache: 'default', signal: AbortSignal.timeout(12000) });
+    const response = await fetch('./macro-data.json', { cache: 'no-cache', signal: AbortSignal.timeout(12000) });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const next = validateSnapshot(await response.json());
     snapshot = next;
@@ -352,6 +353,7 @@ try {
     const button = event.target.closest('button[data-range]');
     if (!button) return;
     selectedRange = button.dataset.range;
+    rangeTouched = true;
     for (const child of $('range-control').children) child.setAttribute('aria-pressed', String(child === button));
     if (snapshot) renderCharts();
   });
