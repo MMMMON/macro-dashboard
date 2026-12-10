@@ -1,10 +1,10 @@
 {
   "series": {},
   "debt": {
-    "date": "2026-12-08",
-    "heldByPublic": 33040067186826.02,
-    "intragovernmental": 7786433142721.16,
-    "total": 40826500329547.18
+    "date": "2026-12-09",
+    "heldByPublic": 33038535206902.97,
+    "intragovernmental": 7750505630053.51,
+    "total": 40789040836956.48
   },
   "averageInterest": {
     "date": "2026-11-30",
@@ -46,22 +46,38 @@
     },
     {
       "term": "30-Year",
-      "auctionDate": "2026-11-12",
+      "auctionDate": "2026-12-10",
       "cusip": "912810UY2",
-      "securityTerm": "30-Year",
-      "reopening": false,
-      "offering": 25000000000.0,
-      "highYield": 5.441,
-      "bidToCover": 2.36,
-      "indirectShare": 68.1135844300067,
-      "directShare": 20.497855252324477,
-      "dealerShare": 11.38856031766883,
-      "stress": 54.16515938769959,
+      "securityTerm": "29-Year 11-Month",
+      "reopening": true,
+      "offering": 22000000000.0,
+      "highYield": 5.3,
+      "bidToCover": 2.57,
+      "indirectShare": 70.7840264714711,
+      "directShare": 21.08652190259192,
+      "dealerShare": 8.129451625936982,
+      "stress": 39.6025300389624,
       "shareBasis": "competitive-awards",
       "tail": null
     }
   ],
   "auctionHistory": [
+    {
+      "term": "30-Year",
+      "auctionDate": "2026-12-10",
+      "cusip": "912810UY2",
+      "securityTerm": "29-Year 11-Month",
+      "reopening": true,
+      "offering": 22000000000.0,
+      "highYield": 5.3,
+      "bidToCover": 2.57,
+      "indirectShare": 70.7840264714711,
+      "directShare": 21.08652190259192,
+      "dealerShare": 8.129451625936982,
+      "stress": 39.6025300389624,
+      "shareBasis": "competitive-awards",
+      "tail": null
+    },
     {
       "term": "10-Year",
       "auctionDate": "2026-12-08",
@@ -4036,5 +4052,5 @@
     "FRED DFF: The read operation timed out",
     "FRED THREEFYTP10: The read operation timed out"
   ],
-  "generatedAt": "2026-12-10T11:42:46Z"
+  "generatedAt": "2026-12-10T23:29:15Z"
 }
