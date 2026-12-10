@@ -1,0 +1,88 @@
+name: leading-risk-fetch
+
+# Public-repo runner for the leading-risk data refresh: checks out the private
+# public-market-risk-dashboard repo with a read-only deploy key and runs its
+# original leading-data pipeline unchanged (gate -> payload -> ingest POST).
+# Exists because the private repo's Actions quota is exhausted; this repo is
+# public (Actions free). The private workflow stays disabled.
+on:
+  schedule:
+    # Original cadence kept: the close-gate step short-circuits when data is
+    # already current, so most slots are seconds-long no-ops. Dense slots after
+    # the US close catch CBOE / SqueezeMetrics publication for the Berlin
+    # 01:00 freshness line.
+    - cron: "15,45 20-23 * * 1-5"
+    - cron: "15 1-9 * * 2-6"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: leading-risk-fetch
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: pmrd
+    steps:
+      - name: Checkout public-market-risk-dashboard (deploy key)
+        uses: actions/checkout@v4
+        with:
+          repository: MMMON/public-market-risk-dashboard
+          ssh-key: ${{ secrets.PMRD_DEPLOY_KEY }}
+          path: pmrd
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: pmrd/package-lock.json
+      - name: Check component observation dates
+        id: freshness
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: node scripts/leading-close-gate.mjs
+      - if: steps.freshness.outputs.run == 'true'
+        run: npm ci
+      - name: Validate scoring and adapters
+        if: steps.freshness.outputs.run == 'true'
+        run: npm run typecheck && npm test
+      - name: Calculate and validate snapshot
+        if: steps.freshness.outputs.run == 'true'
+        env:
+          LEADING_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if npm run payload:leading; then exit 0; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep $((attempt * 20 + RANDOM % 15))
+          done
+      - name: Atomically publish to Cloudflare KV
+        if: steps.freshness.outputs.run == 'true'
+        env:
+          LEADING_INGEST_SECRET: ${{ secrets.LEADING_INGEST_SECRET }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          test -n "$LEADING_INGEST_SECRET"
+          test -n "$CF_ACCESS_CLIENT_ID" || { echo "::error::CF_ACCESS_CLIENT_ID secret 未配置：发布会被 Cloudflare Access 拦截"; exit 1; }
+          test -n "$CF_ACCESS_CLIENT_SECRET" || { echo "::error::CF_ACCESS_CLIENT_SECRET secret 未配置：发布会被 Cloudflare Access 拦截"; exit 1; }
+          curl --fail-with-body --retry 3 --retry-all-errors \
+            -H "Authorization: Bearer $LEADING_INGEST_SECRET" \
+            -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+            -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
+            -H "Content-Type: application/json" \
+            --data-binary @.artifacts/leading-ingest.json \
+            https://public-market-risk-dashboard.pages.dev/api/cron/ingest-leading
+      - name: Fail loudly if SqueezeMetrics fetch fell back
+        if: steps.freshness.outputs.run == 'true'
+        run: |
+          node -e "const p=require('./.artifacts/leading-ingest.json');const s=(p.snapshot.data.sourceStatus||[]).find(x=>x.id==='squeezemetrics-gex-import');if(s&&s.failureCount>0){console.error('SqueezeMetrics DIX.csv fetch failed; published payload fell back to stale GEX history ending '+s.observationDate+': '+(s.fallbackReason||'unknown error'));process.exit(1);}"
