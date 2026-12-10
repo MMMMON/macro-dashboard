@@ -31,7 +31,7 @@ jobs:
       - name: Checkout public-market-risk-dashboard (deploy key)
         uses: actions/checkout@v4
         with:
-          repository: MMMON/public-market-risk-dashboard
+          repository: MMMMON/public-market-risk-dashboard
           ssh-key: ${{ secrets.PMRD_DEPLOY_KEY }}
           path: pmrd
           fetch-depth: 1
