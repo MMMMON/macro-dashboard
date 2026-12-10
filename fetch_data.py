@@ -79,6 +79,7 @@ YAHOO = {
     "qqq": ("QQQ", "纳斯达克 100 ETF (QQQ)", "USD"),
     "soxx": ("SOXX", "半导体 ETF (SOXX)", "USD"),
     "gold": ("GC=F", "COMEX 黄金期货", "USD/盎司"),
+    "silver": ("SI=F", "COMEX 白银期货", "USD/盎司"),
     "dxy": ("DX-Y.NYB", "美元指数 DXY", "点"),
     "aapl": ("AAPL", "Apple", "USD"),
     "msft": ("MSFT", "Microsoft", "USD"),
@@ -900,6 +901,18 @@ def breakeven_points(nominal, real):
     real_by_day = {p["time"]: p["value"] for p in real}
     return [{"time": p["time"], "value": round(p["value"] - real_by_day[p["time"]], 6)}
             for p in nominal if p["time"] in real_by_day]
+
+
+def ratio_points(numerator, denominator):
+    """Numerator divided by denominator, only on common dates.
+
+    Dates missing on either side are skipped rather than filled, matching
+    the snapshot-wide no-forward-fill basis.
+    """
+    den_by_day = {p["time"]: p["value"] for p in denominator}
+    return [{"time": p["time"], "value": round(p["value"] / den_by_day[p["time"]], 6)}
+            for p in numerator
+            if p["time"] in den_by_day and den_by_day[p["time"]]]
 
 
 def treasury_archive_candidates(kind, year):
@@ -1752,11 +1765,36 @@ def main():
         meta = {"name": name, "symbol": symbol, "unit": unit, "frequency": "daily",
                 "source": "Yahoo Finance / yfinance", "stale_days": 1 if key in {"btc", "eth"} else 7,
                 "source_url": f"https://finance.yahoo.com/quote/{symbol}/",
-                "note": "日线复权收盘；期货为连续近月合约，换月可能跳变" if key in {"oil", "gold"} else "日线复权收盘"}
+                "note": "日线复权收盘；期货为连续近月合约，换月可能跳变" if key in {"oil", "gold", "silver"} else "日线复权收盘"}
         if key not in {"btc", "eth"}:
             meta["stale_business_days"] = 1
         series[key] = make_series(meta, yahoo.get(key, []), old.get(key, {}), start, end,
                                   "Yahoo 暂不可用")
+    # Cross-market ratios derived from the component series above. Points are
+    # computed from the components' final (fresh or retained) data on common
+    # dates only; when a component is itself cached the ratio is labelled
+    # cached as well, so the panel footer keeps flagging it.
+    ratio_specs = {
+        "btc_xau": ("btc", "gold", {
+            "name": "BTC/黄金", "symbol": "BTC-USD / GC=F", "unit": "盎司/BTC",
+            "note": "BTC 日收盘 ÷ COMEX 黄金期货日收盘，仅取共同交易日；1 BTC 折合黄金盎司数"}),
+        "xau_xag": ("gold", "silver", {
+            "name": "黄金/白银", "symbol": "GC=F / SI=F", "unit": "倍",
+            "note": "COMEX 黄金 ÷ 白银期货日收盘（金银比），仅取共同交易日"}),
+    }
+    for key, (num_key, den_key, extra) in ratio_specs.items():
+        meta = {**extra, "frequency": "daily",
+                "source": "Yahoo Finance / yfinance（计算值）",
+                "source_url": "https://finance.yahoo.com/quote/GC=F/",
+                "stale_days": 7, "stale_business_days": 1}
+        points = ratio_points(series[num_key]["data"], series[den_key]["data"])
+        entry = make_series(meta, points, old.get(key, {}), start, end,
+                            "成分序列无共同交易日")
+        degraded = [k for k in (num_key, den_key) if series[k]["status"] != "ok"]
+        if degraded and entry["data"] and entry["status"] == "ok":
+            entry["status"] = "cached"
+            entry["message"] = f"成分 {'/'.join(degraded)} 使用缓存，比率按其缓存值计算"
+        series[key] = entry
     treasury = {}
     treasury_attempted = False
     # With no API key, Treasury's official feed avoids FRED CSV blocking of hosted runners.
