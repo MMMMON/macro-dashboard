@@ -1,18 +1,439 @@
 {
-  "weekStart": "2026-12-07",
-  "weekEnd": "2026-12-13",
-  "generatedAt": "2026-12-06T08:20:55.142297Z",
+  "weekStart": "2026-12-14",
+  "weekEnd": "2026-12-20",
+  "generatedAt": "2026-12-13T06:49:00.581891Z",
   "timezone": "Europe/Berlin",
   "source": "https://nfs.faireconomy.media/ff_calendar_thisweek.json",
   "events": [
     {
-      "title": "ECB President-Designate Hernandez de Cos Speaks",
+      "title": "Unemployment Rate",
+      "country": "GBP",
+      "impact": "High",
+      "forecast": "4.6%",
+      "previous": "4.6%",
+      "url": "",
+      "timestamp": "2026-12-15T07:00:00Z",
+      "allDay": false,
+      "tags": [
+        "GBP",
+        "high"
+      ]
+    },
+    {
+      "title": "Core PPI m/m",
+      "country": "USD",
+      "impact": "High",
+      "forecast": "0.2%",
+      "previous": "0.3%",
+      "url": "",
+      "timestamp": "2026-12-15T13:30:00Z",
+      "allDay": false,
+      "tags": [
+        "USD",
+        "high"
+      ]
+    },
+    {
+      "title": "PPI m/m",
+      "country": "USD",
+      "impact": "High",
+      "forecast": "-0.2%",
+      "previous": "0.3%",
+      "url": "",
+      "timestamp": "2026-12-15T13:30:00Z",
+      "allDay": false,
+      "tags": [
+        "USD",
+        "high"
+      ]
+    },
+    {
+      "title": "GDT Price Index",
+      "country": "NZD",
+      "impact": "Low",
+      "forecast": "—",
+      "previous": "-3.6%",
+      "url": "",
+      "timestamp": "2026-12-15T15:50:00Z",
+      "allDay": false,
+      "tags": [
+        "NZD",
+        "inflation"
+      ]
+    },
+    {
+      "title": "Flash Manufacturing PMI",
+      "country": "AUD",
+      "impact": "Low",
+      "forecast": "—",
+      "previous": "48.7",
+      "url": "",
+      "timestamp": "2026-12-15T22:00:00Z",
+      "allDay": false,
+      "tags": [
+        "AUD",
+        "pmi"
+      ]
+    },
+    {
+      "title": "Flash Services PMI",
+      "country": "AUD",
+      "impact": "Low",
+      "forecast": "—",
+      "previous": "46.2",
+      "url": "",
+      "timestamp": "2026-12-15T22:00:00Z",
+      "allDay": false,
+      "tags": [
+        "AUD",
+        "pmi"
+      ]
+    },
+    {
+      "title": "Flash Manufacturing PMI",
+      "country": "JPY",
+      "impact": "Low",
+      "forecast": "53.5",
+      "previous": "53.7",
+      "url": "",
+      "timestamp": "2026-12-16T00:30:00Z",
+      "allDay": false,
+      "tags": [
+        "JPY",
+        "pmi"
+      ]
+    },
+    {
+      "title": "CPI y/y",
+      "country": "GBP",
+      "impact": "High",
+      "forecast": "3.7%",
+      "previous": "3.6%",
+      "url": "",
+      "timestamp": "2026-12-16T07:00:00Z",
+      "allDay": false,
+      "tags": [
+        "GBP",
+        "high",
+        "inflation"
+      ]
+    },
+    {
+      "title": "Core CPI y/y",
+      "country": "GBP",
+      "impact": "Low",
+      "forecast": "2.9%",
+      "previous": "2.8%",
+      "url": "",
+      "timestamp": "2026-12-16T07:00:00Z",
+      "allDay": false,
+      "tags": [
+        "GBP",
+        "inflation"
+      ]
+    },
+    {
+      "title": "French Flash Manufacturing PMI",
       "country": "EUR",
+      "impact": "Medium",
+      "forecast": "48.0",
+      "previous": "47.9",
+      "url": "",
+      "timestamp": "2026-12-16T08:15:00Z",
+      "allDay": false,
+      "tags": [
+        "EUR",
+        "pmi"
+      ]
+    },
+    {
+      "title": "French Flash Services PMI",
+      "country": "EUR",
+      "impact": "Medium",
+      "forecast": "48.1",
+      "previous": "46.6",
+      "url": "",
+      "timestamp": "2026-12-16T08:15:00Z",
+      "allDay": false,
+      "tags": [
+        "EUR",
+        "pmi"
+      ]
+    },
+    {
+      "title": "German Flash Manufacturing PMI",
+      "country": "EUR",
+      "impact": "Medium",
+      "forecast": "54.8",
+      "previous": "55.0",
+      "url": "",
+      "timestamp": "2026-12-16T08:30:00Z",
+      "allDay": false,
+      "tags": [
+        "EUR",
+        "pmi"
+      ]
+    },
+    {
+      "title": "German Flash Services PMI",
+      "country": "EUR",
+      "impact": "Medium",
+      "forecast": "54.7",
+      "previous": "54.0",
+      "url": "",
+      "timestamp": "2026-12-16T08:30:00Z",
+      "allDay": false,
+      "tags": [
+        "EUR",
+        "pmi"
+      ]
+    },
+    {
+      "title": "Flash Manufacturing PMI",
+      "country": "EUR",
+      "impact": "Low",
+      "forecast": "52.9",
+      "previous": "52.9",
+      "url": "",
+      "timestamp": "2026-12-16T09:00:00Z",
+      "allDay": false,
+      "tags": [
+        "EUR",
+        "pmi"
+      ]
+    },
+    {
+      "title": "Flash Services PMI",
+      "country": "EUR",
+      "impact": "Low",
+      "forecast": "51.6",
+      "previous": "51.2",
+      "url": "",
+      "timestamp": "2026-12-16T09:00:00Z",
+      "allDay": false,
+      "tags": [
+        "EUR",
+        "pmi"
+      ]
+    },
+    {
+      "title": "Flash Manufacturing PMI",
+      "country": "GBP",
+      "impact": "Medium",
+      "forecast": "52.9",
+      "previous": "52.7",
+      "url": "",
+      "timestamp": "2026-12-16T09:30:00Z",
+      "allDay": false,
+      "tags": [
+        "GBP",
+        "pmi"
+      ]
+    },
+    {
+      "title": "Flash Services PMI",
+      "country": "GBP",
+      "impact": "Medium",
+      "forecast": "53.0",
+      "previous": "52.0",
+      "url": "",
+      "timestamp": "2026-12-16T09:30:00Z",
+      "allDay": false,
+      "tags": [
+        "GBP",
+        "pmi"
+      ]
+    },
+    {
+      "title": "Core Retail Sales m/m",
+      "country": "USD",
+      "impact": "High",
+      "forecast": "-0.1%",
+      "previous": "0.6%",
+      "url": "",
+      "timestamp": "2026-12-16T13:30:00Z",
+      "allDay": false,
+      "tags": [
+        "USD",
+        "high"
+      ]
+    },
+    {
+      "title": "Retail Sales m/m",
+      "country": "USD",
+      "impact": "High",
+      "forecast": "0.0%",
+      "previous": "0.2%",
+      "url": "",
+      "timestamp": "2026-12-16T13:30:00Z",
+      "allDay": false,
+      "tags": [
+        "USD",
+        "high"
+      ]
+    },
+    {
+      "title": "Flash Manufacturing PMI",
+      "country": "USD",
+      "impact": "Low",
+      "forecast": "54.0",
+      "previous": "54.5",
+      "url": "",
+      "timestamp": "2026-12-16T14:45:00Z",
+      "allDay": false,
+      "tags": [
+        "USD",
+        "pmi"
+      ]
+    },
+    {
+      "title": "Flash Services PMI",
+      "country": "USD",
+      "impact": "Low",
+      "forecast": "54.4",
+      "previous": "54.7",
+      "url": "",
+      "timestamp": "2026-12-16T14:45:00Z",
+      "allDay": false,
+      "tags": [
+        "USD",
+        "pmi"
+      ]
+    },
+    {
+      "title": "GDP q/q",
+      "country": "NZD",
+      "impact": "High",
+      "forecast": "0.5%",
+      "previous": "0.2%",
+      "url": "",
+      "timestamp": "2026-12-16T21:45:00Z",
+      "allDay": false,
+      "tags": [
+        "NZD",
+        "high"
+      ]
+    },
+    {
+      "title": "MI Inflation Expectations",
+      "country": "AUD",
+      "impact": "Low",
+      "forecast": "—",
+      "previous": "5.3%",
+      "url": "",
+      "timestamp": "2026-12-17T00:00:00Z",
+      "allDay": false,
+      "tags": [
+        "AUD",
+        "inflation"
+      ]
+    },
+    {
+      "title": "Employment Change",
+      "country": "AUD",
+      "impact": "High",
+      "forecast": "20.5K",
+      "previous": "-43.5K",
+      "url": "",
+      "timestamp": "2026-12-17T00:30:00Z",
+      "allDay": false,
+      "tags": [
+        "AUD",
+        "high"
+      ]
+    },
+    {
+      "title": "Unemployment Rate",
+      "country": "AUD",
+      "impact": "High",
+      "forecast": "4.9%",
+      "previous": "4.9%",
+      "url": "",
+      "timestamp": "2026-12-17T00:30:00Z",
+      "allDay": false,
+      "tags": [
+        "AUD",
+        "high"
+      ]
+    },
+    {
+      "title": "Final Core CPI y/y",
+      "country": "EUR",
+      "impact": "Low",
+      "forecast": "2.4%",
+      "previous": "2.4%",
+      "url": "",
+      "timestamp": "2026-12-17T10:00:00Z",
+      "allDay": false,
+      "tags": [
+        "EUR",
+        "inflation"
+      ]
+    },
+    {
+      "title": "Final CPI y/y",
+      "country": "EUR",
+      "impact": "Low",
+      "forecast": "3.7%",
+      "previous": "3.7%",
+      "url": "",
+      "timestamp": "2026-12-17T10:00:00Z",
+      "allDay": false,
+      "tags": [
+        "EUR",
+        "inflation"
+      ]
+    },
+    {
+      "title": "Monetary Policy Summary",
+      "country": "GBP",
       "impact": "High",
       "forecast": "—",
       "previous": "—",
       "url": "",
-      "timestamp": "2026-12-07T13:30:00Z",
+      "timestamp": "2026-12-17T12:00:00Z",
+      "allDay": false,
+      "tags": [
+        "GBP",
+        "high"
+      ]
+    },
+    {
+      "title": "MPC Official Bank Rate Votes",
+      "country": "GBP",
+      "impact": "High",
+      "forecast": "6-0-3",
+      "previous": "9-0-0",
+      "url": "",
+      "timestamp": "2026-12-17T12:00:00Z",
+      "allDay": false,
+      "tags": [
+        "GBP",
+        "high"
+      ]
+    },
+    {
+      "title": "Official Bank Rate",
+      "country": "GBP",
+      "impact": "High",
+      "forecast": "4.25%",
+      "previous": "4.00%",
+      "url": "",
+      "timestamp": "2026-12-17T12:00:00Z",
+      "allDay": false,
+      "tags": [
+        "GBP",
+        "high"
+      ]
+    },
+    {
+      "title": "Main Refinancing Rate",
+      "country": "EUR",
+      "impact": "High",
+      "forecast": "2.90%",
+      "previous": "2.65%",
+      "url": "",
+      "timestamp": "2026-12-17T13:15:00Z",
       "allDay": false,
       "tags": [
         "EUR",
@@ -20,13 +441,54 @@
       ]
     },
     {
-      "title": "Final GDP Price Index y/y",
+      "title": "Monetary Policy Statement",
+      "country": "EUR",
+      "impact": "High",
+      "forecast": "—",
+      "previous": "—",
+      "url": "",
+      "timestamp": "2026-12-17T13:15:00Z",
+      "allDay": false,
+      "tags": [
+        "EUR",
+        "high"
+      ]
+    },
+    {
+      "title": "Philly Fed Manufacturing Index",
+      "country": "USD",
+      "impact": "Medium",
+      "forecast": "11.8",
+      "previous": "6.3",
+      "url": "",
+      "timestamp": "2026-12-17T13:30:00Z",
+      "allDay": false,
+      "tags": [
+        "USD"
+      ]
+    },
+    {
+      "title": "ECB Press Conference",
+      "country": "EUR",
+      "impact": "High",
+      "forecast": "—",
+      "previous": "—",
+      "url": "",
+      "timestamp": "2026-12-17T13:45:00Z",
+      "allDay": false,
+      "tags": [
+        "EUR",
+        "high"
+      ]
+    },
+    {
+      "title": "National Core CPI y/y",
       "country": "JPY",
       "impact": "Low",
-      "forecast": "2.4%",
-      "previous": "2.4%",
+      "forecast": "2.6%",
+      "previous": "2.2%",
       "url": "",
-      "timestamp": "2026-12-07T23:50:00Z",
+      "timestamp": "2026-12-17T23:30:00Z",
       "allDay": false,
       "tags": [
         "JPY",
@@ -34,344 +496,87 @@
       ]
     },
     {
-      "title": "Cash Rate",
-      "country": "AUD",
+      "title": "BOJ Policy Rate",
+      "country": "JPY",
       "impact": "High",
-      "forecast": "4.85%",
-      "previous": "4.85%",
+      "forecast": "<1.50%",
+      "previous": "<1.25%",
       "url": "",
-      "timestamp": "2026-12-08T03:30:00Z",
+      "timestamp": "2026-12-18T03:30:00Z",
       "allDay": false,
       "tags": [
-        "AUD",
+        "JPY",
         "high"
       ]
     },
     {
-      "title": "RBA Rate Statement",
-      "country": "AUD",
-      "impact": "High",
-      "forecast": "—",
-      "previous": "—",
-      "url": "",
-      "timestamp": "2026-12-08T03:30:00Z",
-      "allDay": false,
-      "tags": [
-        "AUD",
-        "high"
-      ]
-    },
-    {
-      "title": "RBA Press Conference",
-      "country": "AUD",
+      "title": "Monetary Policy Statement",
+      "country": "JPY",
       "impact": "High",
       "forecast": "—",
       "previous": "—",
       "url": "",
-      "timestamp": "2026-12-08T04:30:00Z",
+      "timestamp": "2026-12-18T03:30:00Z",
       "allDay": false,
       "tags": [
-        "AUD",
+        "JPY",
         "high"
       ]
     },
     {
-      "title": "Official Cash Rate",
-      "country": "NZD",
-      "impact": "High",
-      "forecast": "3.00%",
-      "previous": "2.75%",
-      "url": "",
-      "timestamp": "2026-12-09T01:00:00Z",
-      "allDay": false,
-      "tags": [
-        "NZD",
-        "high"
-      ]
-    },
-    {
-      "title": "RBNZ Monetary Policy Statement",
-      "country": "NZD",
+      "title": "BOJ Press Conference",
+      "country": "JPY",
       "impact": "High",
       "forecast": "—",
       "previous": "—",
       "url": "",
-      "timestamp": "2026-12-09T01:00:00Z",
+      "timestamp": "2026-12-18T06:30:00Z",
       "allDay": false,
       "tags": [
-        "NZD",
+        "JPY",
         "high"
       ]
     },
     {
-      "title": "RBNZ Rate Statement",
-      "country": "NZD",
-      "impact": "High",
-      "forecast": "—",
-      "previous": "—",
-      "url": "",
-      "timestamp": "2026-12-09T01:00:00Z",
-      "allDay": false,
-      "tags": [
-        "NZD",
-        "high"
-      ]
-    },
-    {
-      "title": "CPI y/y",
-      "country": "CNY",
-      "impact": "Low",
-      "forecast": "0.6%",
+      "title": "Retail Sales m/m",
+      "country": "GBP",
+      "impact": "Medium",
+      "forecast": "-0.2%",
       "previous": "0.7%",
       "url": "",
-      "timestamp": "2026-12-09T01:30:00Z",
+      "timestamp": "2026-12-18T07:00:00Z",
       "allDay": false,
       "tags": [
-        "CNY",
-        "inflation"
+        "GBP"
       ]
     },
     {
-      "title": "RBNZ Press Conference",
-      "country": "NZD",
-      "impact": "High",
+      "title": "Revised UoM Inflation Expectations",
+      "country": "USD",
+      "impact": "Medium",
       "forecast": "—",
-      "previous": "—",
+      "previous": "3.5%",
       "url": "",
-      "timestamp": "2026-12-09T02:00:00Z",
-      "allDay": false,
-      "tags": [
-        "NZD",
-        "high"
-      ]
-    },
-    {
-      "title": "Federal Funds Rate",
-      "country": "USD",
-      "impact": "High",
-      "forecast": "4.25%",
-      "previous": "4.00%",
-      "url": "",
-      "timestamp": "2026-12-09T19:00:00Z",
+      "timestamp": "2026-12-18T15:00:00Z",
       "allDay": false,
       "tags": [
         "USD",
-        "high"
-      ]
-    },
-    {
-      "title": "FOMC Economic Projections",
-      "country": "USD",
-      "impact": "High",
-      "forecast": "—",
-      "previous": "—",
-      "url": "",
-      "timestamp": "2026-12-09T19:00:00Z",
-      "allDay": false,
-      "tags": [
-        "USD",
-        "high"
-      ]
-    },
-    {
-      "title": "FOMC Statement",
-      "country": "USD",
-      "impact": "High",
-      "forecast": "—",
-      "previous": "—",
-      "url": "",
-      "timestamp": "2026-12-09T19:00:00Z",
-      "allDay": false,
-      "tags": [
-        "USD",
-        "high"
-      ]
-    },
-    {
-      "title": "FOMC Press Conference",
-      "country": "USD",
-      "impact": "High",
-      "forecast": "—",
-      "previous": "—",
-      "url": "",
-      "timestamp": "2026-12-09T19:30:00Z",
-      "allDay": false,
-      "tags": [
-        "USD",
-        "high"
-      ]
-    },
-    {
-      "title": "German Final CPI m/m",
-      "country": "EUR",
-      "impact": "Low",
-      "forecast": "-0.5%",
-      "previous": "-0.5%",
-      "url": "",
-      "timestamp": "2026-12-10T07:00:00Z",
-      "allDay": false,
-      "tags": [
-        "EUR",
-        "inflation"
-      ]
-    },
-    {
-      "title": "SNB Monetary Policy Assessment",
-      "country": "CHF",
-      "impact": "High",
-      "forecast": "—",
-      "previous": "—",
-      "url": "",
-      "timestamp": "2026-12-10T08:30:00Z",
-      "allDay": false,
-      "tags": [
-        "CHF",
-        "high"
-      ]
-    },
-    {
-      "title": "SNB Policy Rate",
-      "country": "CHF",
-      "impact": "High",
-      "forecast": "0.00%",
-      "previous": "0.00%",
-      "url": "",
-      "timestamp": "2026-12-10T08:30:00Z",
-      "allDay": false,
-      "tags": [
-        "CHF",
-        "high"
-      ]
-    },
-    {
-      "title": "SNB Press Conference",
-      "country": "CHF",
-      "impact": "High",
-      "forecast": "—",
-      "previous": "—",
-      "url": "",
-      "timestamp": "2026-12-10T09:00:00Z",
-      "allDay": false,
-      "tags": [
-        "CHF",
-        "high"
-      ]
-    },
-    {
-      "title": "Core CPI m/m",
-      "country": "USD",
-      "impact": "High",
-      "forecast": "0.2%",
-      "previous": "0.3%",
-      "url": "",
-      "timestamp": "2026-12-10T13:30:00Z",
-      "allDay": false,
-      "tags": [
-        "USD",
-        "high",
-        "inflation"
-      ]
-    },
-    {
-      "title": "Core CPI y/y",
-      "country": "USD",
-      "impact": "High",
-      "forecast": "2.9%",
-      "previous": "2.6%",
-      "url": "",
-      "timestamp": "2026-12-10T13:30:00Z",
-      "allDay": false,
-      "tags": [
-        "USD",
-        "high",
-        "inflation"
-      ]
-    },
-    {
-      "title": "CPI m/m",
-      "country": "USD",
-      "impact": "High",
-      "forecast": "-0.1%",
-      "previous": "0.4%",
-      "url": "",
-      "timestamp": "2026-12-10T13:30:00Z",
-      "allDay": false,
-      "tags": [
-        "USD",
-        "high",
-        "inflation"
-      ]
-    },
-    {
-      "title": "CPI y/y",
-      "country": "USD",
-      "impact": "High",
-      "forecast": "3.7%",
-      "previous": "3.7%",
-      "url": "",
-      "timestamp": "2026-12-10T13:30:00Z",
-      "allDay": false,
-      "tags": [
-        "USD",
-        "high",
-        "inflation"
-      ]
-    },
-    {
-      "title": "GDP m/m",
-      "country": "GBP",
-      "impact": "High",
-      "forecast": "0.1%",
-      "previous": "0.2%",
-      "url": "",
-      "timestamp": "2026-12-11T07:00:00Z",
-      "allDay": false,
-      "tags": [
-        "GBP",
-        "high"
-      ]
-    },
-    {
-      "title": "French Final CPI m/m",
-      "country": "EUR",
-      "impact": "Low",
-      "forecast": "-0.7%",
-      "previous": "-0.7%",
-      "url": "",
-      "timestamp": "2026-12-11T07:45:00Z",
-      "allDay": false,
-      "tags": [
-        "EUR",
-        "inflation"
-      ]
-    },
-    {
-      "title": "Consumer Inflation Expectations",
-      "country": "GBP",
-      "impact": "Low",
-      "forecast": "—",
-      "previous": "3.2%",
-      "url": "",
-      "timestamp": "2026-12-11T09:30:00Z",
-      "allDay": false,
-      "tags": [
-        "GBP",
         "inflation"
       ]
     }
   ],
   "focus": {
     "mainLine": {
-      "title": "央行政策周",
-      "detail": "周二 04:30 澳大利亚现金利率决议；周四 14:30 美国Core CPI 月率"
+      "title": "增长动能集中验证",
+      "detail": "周三 22:45 新西兰GDP 季率；周四 13:00 英国Monetary Policy Summary"
     },
     "policyFocus": {
-      "title": "澳大利亚现金利率决议 · 周二 04:30",
-      "detail": "预期 4.85%，前值 4.85%"
+      "title": "日本BOJ Policy Rate · 周五 04:30",
+      "detail": "预期 <1.50%，前值 <1.25%"
     },
     "specialAttention": {
-      "title": "美国Core CPI 月率 · 周四 14:30",
-      "detail": "预期 0.2%，前值 0.3%"
+      "title": "英国CPI 年率 · 周三 08:00",
+      "detail": "预期 3.7%，前值 3.6%"
     }
   }
 }
