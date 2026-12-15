@@ -153,12 +153,15 @@ jobs:
           git diff --cached --quiet || git commit -m "data: daily fetch $(date -u +%F)"
           # 落库收敛（2026-12-02 run 46790900640 教训）：旧做法 pull --rebase 在生成文件上
           # 一冲突就整档失败、拉到的数据全丢。快照/data 都是生成物，改走收敛逻辑：
-          # 抓远端最新 -> 本档提交软重置到远端尖端（工作区生成文件原样保留、以本档为准）
+          # 抓远端最新 -> 重置到远端尖端（工作区生成文件原样保留、以本档为准）
           # -> 重新暂存提交 -> push；push 被抢先则循环重试 3 次，保证「拉到了就落得了」。
+          # 必须用 --mixed 不能用 --soft（2026-12-15 教训）：soft 保留检出时的旧索引，
+          # 本档运行期间落到远端的代码提交（如 main.js/_headers）会被数据提交一并回滚；
+          # mixed 把索引对齐远端尖端，提交只含 $FILES 的本档生成物。
           attempt=1
           while [ "$attempt" -le 3 ]; do
             git fetch origin "main"
-            git reset --soft "origin/main"
+            git reset --mixed "origin/main"
             git add $FILES
             if git diff --cached --quiet; then
               echo "working tree matches origin/main; nothing to commit"

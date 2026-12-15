@@ -70,10 +70,12 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           FILES="boards/new-zealand/api/dashboard"
           # Same convergence logic as hub-fetch: generated file, rebase-free.
+          # --mixed, not --soft: soft keeps the stale checkout index and would
+          # revert code commits that landed on origin during this run.
           attempt=1
           while [ "$attempt" -le 3 ]; do
             git fetch origin "main"
-            git reset --soft "origin/main"
+            git reset --mixed "origin/main"
             git add $FILES
             if git diff --cached --quiet; then
               echo "working tree matches origin/main; nothing to commit"
