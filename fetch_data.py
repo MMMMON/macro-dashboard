@@ -1828,9 +1828,6 @@ def main():
         "btc_xau": ("btc", "gold", {
             "name": "BTC/黄金", "symbol": "BTC-USD / GC=F", "unit": "盎司/BTC",
             "note": "BTC 日收盘 ÷ COMEX 黄金期货日收盘，仅取共同交易日；1 BTC 折合黄金盎司数"}),
-        "xau_xag": ("gold", "silver", {
-            "name": "黄金/白银", "symbol": "GC=F / SI=F", "unit": "倍",
-            "note": "COMEX 黄金 ÷ 白银期货日收盘（金银比），仅取共同交易日"}),
         "xag_xau": ("silver", "gold", {
             "name": "银金比", "symbol": "SI=F / GC=F", "unit": "倍",
             "note": "COMEX 白银 ÷ 黄金期货日收盘（银金比），仅取共同交易日"}),

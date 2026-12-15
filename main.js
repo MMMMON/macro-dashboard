@@ -3,7 +3,7 @@
 const COLORS = ['#9d2933', '#315f8a', '#c28a1b', '#2b7a78', '#617a3f', '#765797', '#c45d48'];
 const PANELS = [
   { id: 'crypto', title: 'BTC / ETH / 黄金', subtitle: '比特币、以太坊与 COMEX 黄金期货', keys: ['btc', 'eth', 'gold'], axes: ['left', 'right', 'right'], labels: ['BTC · USD', 'ETH · USD / 黄金 · USD/盎司'] },
-  { id: 'ratios', title: 'BTC / 黄金 与 金银比', subtitle: '1 BTC 折合黄金盎司数 × 黄金/白银价格比', keys: ['btc_xau', 'xau_xag'], axes: ['left', 'right'], labels: ['BTC/黄金 · 盎司', '黄金/白银 · 倍'], percentiles: true, defaultAll: true },
+  { id: 'ratios', title: 'BTC / 黄金 与 银金比', subtitle: '1 BTC 折合黄金盎司数 × 白银/黄金价格比 × 1 BTC 折合白银盎司数', keys: ['btc_xau', 'xag_xau', 'btc_xag'], axes: ['left', 'right', 'btc-xag'], labels: ['BTC/黄金 · 盎司', 'BTC/白银 · 盎司（叠加）', '银金比 · 倍'], precisions: [2, 4, 2], percentiles: true, defaultAll: true },
   { id: 'bonds-oil', title: '中美国债与原油', subtitle: '十年期国债收益率 × WTI 原油期货', keys: ['us10y', 'cn10y', 'oil'], axes: ['left', 'left', 'right'], labels: ['国债收益率 · %', '原油 · USD/桶'] },
   { id: 'sp500', title: '美股核心指数与半导体', subtitle: 'S&P 500 / QQQ / SOXX', keys: ['sp500', 'qqq', 'soxx'], normalized: true, axes: ['right', 'right', 'right'], labels: ['', '区间首个共同交易日 = 100'] },
   { id: 'gold-dollar', title: '黄金与美元', subtitle: 'COMEX 黄金期货 × 美元指数', keys: ['gold', 'dxy'], axes: ['left', 'right'], labels: ['黄金 · USD/盎司', 'DXY · 点'] },
@@ -19,6 +19,8 @@ let busy = false;
 const cards = [];
 const $ = (id) => document.getElementById(id);
 const number = (value, digits = 2) => new Intl.NumberFormat('en-US', { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
+// 银金比量级约 0.01，两位小数会糊成 0.01；小数值自动多给两位。
+const fmt = (value) => number(value, Math.abs(value) < 0.1 ? 4 : 2);
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -153,10 +155,11 @@ function initializeCharts() {
     });
     const card = { config, chart, lines: [], empty, foot, article, reset, focusKey: null };
     const lines = config.keys.map((key, i) => {
+      const precision = config.precisions?.[i] ?? 2;
       const line = chart.addSeries(LightweightCharts.LineSeries, {
         color: COLORS[i], lineWidth: 2, priceScaleId: config.axes?.[i] || 'right',
         lastValueVisible: false, priceLineVisible: false, crosshairMarkerRadius: 3,
-        priceFormat: { type: 'price', precision: 2, minMove: 0.01 },
+        priceFormat: { type: 'price', precision, minMove: 10 ** -precision },
       });
       const button = element('button');
       button.type = 'button';
@@ -175,13 +178,19 @@ function initializeCharts() {
       return { key, line, label, value, button, color: COLORS[i], latest: null, data: [], percentileLines: [] };
     });
     card.lines = lines;
+    // 叠加刻度（非 left/right，如 BTC/白银）与可见轴同边距，避免贴边。
+    for (const axisId of new Set(config.axes || [])) {
+      if (axisId !== 'left' && axisId !== 'right') {
+        chart.priceScale(axisId).applyOptions({ scaleMargins: { top: 0.12, bottom: 0.1 } });
+      }
+    }
     registerChartAnnotations(card, plot, wrap);
     reset.addEventListener('click', () => { card.focusKey = null; restoreSeriesStyle(card); });
     chart.subscribeCrosshairMove(param => {
       for (const item of lines) {
         const point = param.seriesData?.get(item.line);
         const value = param.time ? point?.value : item.latest;
-        item.value.textContent = Number.isFinite(value) ? number(value) : '—';
+        item.value.textContent = Number.isFinite(value) ? fmt(value) : '—';
       }
     });
     cards.push(card);
@@ -235,15 +244,15 @@ function renderCharts() {
             item.percentileLines.push(item.line.createPriceLine({
               price: value, color: alphaColor(item.color, 0.55), lineWidth: 1,
               lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: false,
-              title: `${p} 分位 ${number(value)}`,
+              title: `${p} 分位 ${fmt(value)}`,
             }));
           }
         }
       }
       item.latest = points.at(-1)?.value;
-      item.value.textContent = Number.isFinite(item.latest) ? number(item.latest) : '—';
+      item.value.textContent = Number.isFinite(item.latest) ? fmt(item.latest) : '—';
       const axis = config.axes?.[i];
-      item.label.textContent = `${series?.name || item.key}${config.axes?.includes('left') ? ` · ${axis === 'left' ? '左' : '右'}` : ''}`;
+      item.label.textContent = `${series?.name || item.key}${config.axes?.includes('left') ? ` · ${axis === 'left' ? '左' : axis === 'right' ? '右' : '叠加'}` : ''}`;
       item.button.title = `${series?.name || item.key} | ${series?.unit || ''} | 最新观测 ${series?.last_date || '暂无'} | 点击单线聚焦`;
       shown += points.length > 0;
     });
