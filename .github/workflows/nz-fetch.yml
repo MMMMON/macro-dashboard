@@ -10,9 +10,9 @@ name: nz-fetch
 # right after the upstream regeneration and lands in ~1 minute.
 on:
   schedule:
-    # 00:10 UTC weekdays = 01:10 Berlin, after the 00:00 UTC upstream refresh,
+    # 00:05 UTC weekdays = 01:05 Berlin, after the 00:00 UTC upstream refresh,
     # before the 01:20 Berlin freshness check.
-    - cron: "10 0 * * 1-5"
+    - cron: "5 0 * * 1-5"
   workflow_dispatch: {}
 
 permissions:
