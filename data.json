@@ -241512,7 +241512,7 @@
         "note": "由用户提供的 MacroMicro 账户授权 CSV 导入并按日期增量合并；即期起息 OIS，不是 1Y1Y 远期利率。",
         "status": "cached",
         "stale": true,
-        "last_date": "2026-12-11",
+        "last_date": "2026-12-15",
         "message": "MacroMicro OIS 暂不可用（RuntimeError）",
         "data": [
           {
@@ -244290,6 +244290,10 @@
           {
             "time": "2026-12-11",
             "value": 4.19
+          },
+          {
+            "time": "2026-12-15",
+            "value": 4.2
           }
         ]
       },
@@ -244304,7 +244308,7 @@
         "note": "由用户提供的 MacroMicro 账户授权 CSV 导入并按日期增量合并；即期起息 OIS，不是 1Y1Y 远期利率。",
         "status": "cached",
         "stale": true,
-        "last_date": "2026-12-11",
+        "last_date": "2026-12-15",
         "message": "MacroMicro OIS 暂不可用（RuntimeError）",
         "data": [
           {
@@ -247082,6 +247086,10 @@
           {
             "time": "2026-12-11",
             "value": 4.29
+          },
+          {
+            "time": "2026-12-15",
+            "value": 4.31
           }
         ]
       },
@@ -247096,7 +247104,7 @@
         "note": "由用户提供的 MacroMicro 账户授权 CSV 导入并按日期增量合并；即期起息 OIS，不是 1Y1Y 远期利率。",
         "status": "cached",
         "stale": true,
-        "last_date": "2026-12-11",
+        "last_date": "2026-12-15",
         "message": "MacroMicro OIS 暂不可用（RuntimeError）",
         "data": [
           {
@@ -249874,6 +249882,10 @@
           {
             "time": "2026-12-11",
             "value": 4.45
+          },
+          {
+            "time": "2026-12-15",
+            "value": 4.48
           }
         ]
       },
@@ -249888,7 +249900,7 @@
         "note": "由用户提供的 MacroMicro 账户授权 CSV 导入并按日期增量合并；即期起息 OIS，不是 1Y1Y 远期利率。",
         "status": "cached",
         "stale": true,
-        "last_date": "2026-12-11",
+        "last_date": "2026-12-15",
         "message": "MacroMicro OIS 暂不可用（RuntimeError）",
         "data": [
           {
@@ -252666,6 +252678,10 @@
           {
             "time": "2026-12-11",
             "value": 4.65
+          },
+          {
+            "time": "2026-12-15",
+            "value": 4.64
           }
         ]
       },
@@ -252680,7 +252696,7 @@
         "note": "由用户提供的 MacroMicro 账户授权 CSV 导入并按日期增量合并；即期起息 OIS，不是 1Y1Y 远期利率。",
         "status": "cached",
         "stale": true,
-        "last_date": "2026-12-11",
+        "last_date": "2026-12-15",
         "message": "MacroMicro OIS 暂不可用（RuntimeError）",
         "data": [
           {
@@ -255458,6 +255474,10 @@
           {
             "time": "2026-12-11",
             "value": 4.59
+          },
+          {
+            "time": "2026-12-15",
+            "value": 4.56
           }
         ]
       },
@@ -255472,7 +255492,7 @@
         "note": "由用户提供的 MacroMicro 账户授权 CSV 导入并按日期增量合并；即期起息 OIS，不是 1Y1Y 远期利率。",
         "status": "cached",
         "stale": true,
-        "last_date": "2026-12-11",
+        "last_date": "2026-12-15",
         "message": "MacroMicro OIS 暂不可用（RuntimeError）",
         "data": [
           {
@@ -258250,6 +258270,10 @@
           {
             "time": "2026-12-11",
             "value": 4.5
+          },
+          {
+            "time": "2026-12-15",
+            "value": 4.45
           }
         ]
       },
@@ -258264,7 +258288,7 @@
         "note": "由用户提供的 MacroMicro 账户授权 CSV 导入并按日期增量合并；即期起息 OIS，不是 1Y1Y 远期利率。",
         "status": "cached",
         "stale": true,
-        "last_date": "2026-12-11",
+        "last_date": "2026-12-15",
         "message": "MacroMicro OIS 暂不可用（RuntimeError）",
         "data": [
           {
@@ -261042,6 +261066,10 @@
           {
             "time": "2026-12-11",
             "value": 4.62
+          },
+          {
+            "time": "2026-12-15",
+            "value": 4.58
           }
         ]
       },
