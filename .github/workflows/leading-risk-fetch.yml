@@ -7,12 +7,13 @@ name: leading-risk-fetch
 # public (Actions free). The private workflow stays disabled.
 on:
   schedule:
-    # Original cadence kept: the close-gate step short-circuits when data is
-    # already current, so most slots are seconds-long no-ops. Dense slots after
-    # the US close catch CBOE / SqueezeMetrics publication for the Berlin
-    # 01:00 freshness line.
-    - cron: "15,45 20-23 * * 1-5"
-    - cron: "15 1-9 * * 2-6"
+    # Converged 2026-12-15 (free-tier structure): the updater worker's
+    # close slots dispatch this workflow every 30 min after the US close and
+    # Muse dispatch fires it at main/supplementary update, so the GitHub
+    # schedule is only a backup layer: hourly in the evening, 2-hourly
+    # overnight. The close-gate step short-circuits when data is current.
+    - cron: "15 20-23 * * 1-5"
+    - cron: "15 1,3,5,7,9 * * 2-6"
   workflow_dispatch: {}
 
 permissions:

@@ -15,6 +15,7 @@ on:
   workflow_dispatch: {}
 
 permissions:
+  actions: read
   contents: read
 
 # Separate group from this repo's own macro-data-update workflows: no mutual
@@ -24,7 +25,36 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  gate:
+    # 防重复（2026-12-15 免费额度结构优化）：schedule 触发时若本工作流
+    # 50 分钟内已成功跑过（Muse 点火或另一档 schedule），整轮跳过，
+    # 避免重复全量抓取+提交（提交触发 Pages 构建，500/月上限）。
+    # 手动/Muse 点火不受影响；主保障失败时最近成功较旧，备份照常跑。
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      proceed: ${{ steps.check.outputs.proceed }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "proceed=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          last=$(gh api "repos/${{ github.repository }}/actions/workflows/hub-fetch.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].updated_at // empty')
+          if [ -n "$last" ]; then
+            age=$(( $(date +%s) - $(date -d "$last" +%s) ))
+            echo "last success $last (${age}s ago)"
+            if [ "$age" -lt 3000 ]; then
+              echo "recent success within 50min; skipping duplicate schedule run"
+              echo "proceed=false" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+          fi
+          echo "proceed=true" >> "$GITHUB_OUTPUT"
   fetch:
+    needs: gate
+    if: needs.gate.outputs.proceed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
