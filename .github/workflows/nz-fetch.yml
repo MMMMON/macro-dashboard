@@ -1,0 +1,94 @@
+name: nz-fetch
+
+# Lightweight New Zealand snapshot pull, public-repo runner (Actions free).
+# Why separate from hub-fetch: the NZ upstream regenerates its snapshot at
+# 00:00 UTC daily (updater worker trigger). hub-fetch's last slot is 22:30 UTC,
+# so it can only land the snapshot generated that morning; when the upstream
+# NZD/USD bar lags a day at generation time (2026-12-14: generated 00:00 UTC
+# with dataAsOf 2026-12-13), the hub copy stays a day behind until the next
+# afternoon slot and fails the 01:20 Berlin freshness check. This job pulls
+# right after the upstream regeneration and lands in ~1 minute.
+on:
+  schedule:
+    # 00:10 UTC weekdays = 01:10 Berlin, after the 00:00 UTC upstream refresh,
+    # before the 01:20 Berlin freshness check.
+    - cron: "10 0 * * 1-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nz-fetch
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout macro-hub (deploy key)
+        uses: actions/checkout@v4
+        with:
+          repository: MMMMON/macro-hub
+          ssh-key: ${{ secrets.HUB_DEPLOY_KEY }}
+          path: hub
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Refresh New Zealand board snapshot (Access service token)
+        working-directory: hub
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          tmp="$(mktemp)"
+          attempt=1
+          ok=0
+          while [ "$attempt" -le 3 ]; do
+            if curl -sf --max-time 300 -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" "https://nz-open-economy-dashboard.pages.dev/api/dashboard" -o "$tmp" \
+               && python3 scripts/sanitize_nz_snapshot.py "$tmp"; then
+              ok=1
+              break
+            fi
+            echo "::warning::NZ snapshot fetch attempt $attempt failed"
+            attempt=$((attempt+1))
+            sleep $((attempt * 10))
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "::error::NZ snapshot refresh failed after 3 attempts; keeping previous snapshot"
+            rm -f "$tmp"
+            exit 1
+          fi
+          mv "$tmp" boards/new-zealand/api/dashboard
+          echo "updated boards/new-zealand/api/dashboard"
+      - name: Commit data
+        working-directory: hub
+        run: |
+          git config user.name "macro-hub-bot"
+          git config user.email "actions@users.noreply.github.com"
+          FILES="boards/new-zealand/api/dashboard"
+          # Same convergence logic as hub-fetch: generated file, rebase-free.
+          attempt=1
+          while [ "$attempt" -le 3 ]; do
+            git fetch origin "main"
+            git reset --soft "origin/main"
+            git add $FILES
+            if git diff --cached --quiet; then
+              echo "working tree matches origin/main; nothing to commit"
+            else
+              git commit -m "data: nz snapshot $(date -u +%F)"
+            fi
+            if git push origin "HEAD:main"; then
+              echo "pushed on attempt $attempt"
+              break
+            fi
+            echo "::warning::push attempt $attempt rejected; re-syncing with origin and retrying"
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::push failed after 3 attempts"
+              exit 1
+            fi
+            attempt=$((attempt+1))
+            sleep $((attempt * 10))
+          done
