@@ -47,6 +47,9 @@ function prepareDerived() {
   const termLayer = termSofrKeys.every(isFresh) ? pairedWindowChange(termSofrCenter, series('tips_10y'), 20) : null;
   const firstLayer = directLayer || termLayer;
   const firstLayerSource = directLayer ? 'direct-ois' : termLayer ? 'term-sofr' : null;
+  const oisSlopeShort = sameDay(series('ois_1y'), series('ois_1m'), (a, b) => (a - b) * 100);
+  const oisSlopeMid = sameDay(series('ois_10y'), series('ois_1y'), (a, b) => (a - b) * 100);
+  const oisSlopeLong = sameDay(series('ois_30y'), series('ois_10y'), (a, b) => (a - b) * 100);
   const curve2s10s = sameDay(series('dgs10'), series('dgs2'), (a, b) => (a - b) * 100);
   const curve5s30s = sameDay(series('dgs30'), series('dgs5'), (a, b) => (a - b) * 100);
   const assets = series('fed_assets');
@@ -54,7 +57,7 @@ function prepareDerived() {
   const rrpBuffer = sameDay(series('on_rrp'), qtActual, (rrp, qt) => rrp - qt);
   const repo = liquidity.repo_series || {};
   const repoTotal = sumCommon(['repo_dvp_total', 'repo_gcf_total', 'repo_tri_total'].map(k => validSeries(repo[k])));
-  return { qTotal, q4w, qAccel, tgaChange, spread, tips20, oisShortCenter, termSofrCenter, firstLayer, firstLayerSource, curve2s10s, curve5s30s, qtActual, rrpBuffer, repoTotal };
+  return { qTotal, q4w, qAccel, tgaChange, spread, tips20, oisShortCenter, termSofrCenter, firstLayer, firstLayerSource, oisSlopeShort, oisSlopeMid, oisSlopeLong, curve2s10s, curve5s30s, qtActual, rrpBuffer, repoTotal };
 }
 
 function inferState(d) {
@@ -147,6 +150,13 @@ const PANELS = [
       reference: { label: 'MacroMicro · 美国隔夜指数掉期原图', url: 'https://sc.macromicro.me/charts/115044/us-overnight-indexed-swaps' },
       how: '短端路径中枢取 3M、6M、1Y、2Y 在共同观测日的等权平均。第一层要求它与 10Y 实际利率在同一个 20 个交易日窗口内同时上移，形成 2 项独立确认。',
       mistake: '这些是即期起息期限，并不等于 1Y1Y 远期 OIS；曲线倒挂或变陡也不能单独证明流动性宽松或紧张。' },
+    { id: 'p-ois-steep', title: 'OIS 陡峭度（期限价差）', unit: '基点', zero: true, zeroWidth: 2, lines: d => [
+      { name: '1Y−1M 短端', data: d.oisSlopeShort, color: '#9d2933', width: 3 },
+      { name: '10Y−1Y 中段', data: d.oisSlopeMid, color: '#65508f', width: 2 },
+      { name: '30Y−10Y 长端', data: d.oisSlopeLong, color: '#a97513', width: 2 }],
+      what: '上图七条 OIS 曲线压成三段斜率，单位基点：短端 1Y−1M、中段 10Y−1Y、长端 30Y−10Y。水平告诉你钱现在多贵，斜率告诉你市场押它接下来更贵还是更便宜。',
+      how: '只看短端线的正负：为正 = 市场在押加息或高位更久，分母还要涨；为负 = 市场在押降息，分母见顶回落；变号就是路径预期转向。中段为负，说明高利率被当作阶段性的；长端主要读期限溢价与财政压力，是慢变量。',
+      mistake: '中段和长端不能按加息/降息读；价差是市场定价不是承诺，单日跳动也不等于转向，要看它是否持续穿过零线。' },
     { id: 'p-term-sofr', title: 'CME Term SOFR · 短端路径代理', unit: '%', lines: d => [
       { name: '1M Term SOFR', data: series('term_sofr_1m'), color: '#8d281f' },
       { name: '3M Term SOFR', data: series('term_sofr_3m'), color: '#b45b31' },
@@ -185,7 +195,7 @@ function createChart(container, panel, d) {
     const mask = chart.addSeries(LightweightCharts.AreaSeries, { lineVisible: false, lineType: LightweightCharts.LineType.WithSteps, topColor: '#fffefb', bottomColor: '#fffefb', priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
     upper.setData(upperData); mask.setData(lowerData); created.push({ line: upper, spec: { name: '操作走廊上沿', data: upperData } }, { line: mask, spec: { name: '操作走廊下沿', data: lowerData } });
   }
-  lines.forEach((spec, index) => { const line = chart.addSeries(LightweightCharts.LineSeries, { color: spec.color, lineWidth: spec.width || 2, lineType: spec.steps ? LightweightCharts.LineType.WithSteps : LightweightCharts.LineType.Simple, priceScaleId: spec.scale || 'right', priceLineVisible: false, lastValueVisible: true, crosshairMarkerRadius: 3, title: spec.name }); line.setData(spec.data); if (panel.zero && index === 0) line.createPriceLine({ price: 0, color: '#9d2933', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '零线' }); created.push({ line, spec }); });
+  lines.forEach((spec, index) => { const line = chart.addSeries(LightweightCharts.LineSeries, { color: spec.color, lineWidth: spec.width || 2, lineType: spec.steps ? LightweightCharts.LineType.WithSteps : LightweightCharts.LineType.Simple, priceScaleId: spec.scale || 'right', priceLineVisible: false, lastValueVisible: true, crosshairMarkerRadius: 3, title: spec.name }); line.setData(spec.data); if (panel.zero && index === 0) line.createPriceLine({ price: 0, color: '#9d2933', lineWidth: panel.zeroWidth || 1, lineStyle: 2, axisLabelVisible: true, title: '零线' }); created.push({ line, spec }); });
   const view = { chart, created, panel, container };
   if (window.ChartAnnotations && created.length) {
     const byId = id => created.find((entry, index) => `${panel.id}-${index}` === id);
@@ -321,7 +331,7 @@ function rateCorridorGuide() {
   ].forEach(([tone, name, audience, action, analogy]) => { const row = el('div', `corridor-row ${tone}`); row.append(el('span', 'corridor-dot'), el('div', 'corridor-copy')); row.lastChild.append(el('strong', '', name), el('small', '', `作用对象：${audience}`), el('span', '', action), el('em', '', analogy)); guide.append(row); });
   return guide;
 }
-function formula(panel) { const details = el('details', 'formula'); details.append(el('summary', '', '展开计算口径'), el('p', '', panel.id === 'q-level' ? '只在准备金与 ON RRP 具有相同观测日期时相加。' : panel.id === 'q-corridor' ? '下沿使用 FRED RRPONTSYAWARD，上沿使用 DPCREDIT，管理利率中间线使用 IORB，市场成交线使用 SOFR；四者均保留日频原始值，不做前向填充。色带只表达操作利率走廊，不参与 Q 数量计算。' : panel.id === 'q-buffer' ? '海绵差值 = 同一观测日 ON RRP − max（四周前 Fed 总资产 − 当前 Fed 总资产，0）。只使用共同日期。' : panel.id === 'g-spread' ? '(SOFR − IORB) × 100，单位为基点。' : panel.id === 'p-ois' ? '直接 OIS 中枢 =（3M + 6M + 1Y + 2Y）÷ 4；若直接数据不足，则使用 CME Term SOFR 代理中枢 =（1M + 3M + 6M + 12M）÷ 4。只使用各组四条曲线与 10Y 实际利率都有值的共同交易日；直接 OIS 新鲜且完整时优先。以第 21 个共同观测减第 1 个共同观测，得到 20 个交易日变化；两项变化都大于 0 才算 2/2 独立确认。' : panel.id === 'p-term-sofr' ? '代理路径中枢 =（1M + 3M + 6M + 12M CME Term SOFR）÷ 4，只在四个期限具有共同观测日时计算。' : panel.id === 'p-real' ? '当前值减 20 个有效交易日前的值。' : '原始频率保留；不对休市日或缺失日做前向填充。')); return details; }
+function formula(panel) { const details = el('details', 'formula'); details.append(el('summary', '', '展开计算口径'), el('p', '', panel.id === 'q-level' ? '只在准备金与 ON RRP 具有相同观测日期时相加。' : panel.id === 'q-corridor' ? '下沿使用 FRED RRPONTSYAWARD，上沿使用 DPCREDIT，管理利率中间线使用 IORB，市场成交线使用 SOFR；四者均保留日频原始值，不做前向填充。色带只表达操作利率走廊，不参与 Q 数量计算。' : panel.id === 'q-buffer' ? '海绵差值 = 同一观测日 ON RRP − max（四周前 Fed 总资产 − 当前 Fed 总资产，0）。只使用共同日期。' : panel.id === 'g-spread' ? '(SOFR − IORB) × 100，单位为基点。' : panel.id === 'p-ois' ? '直接 OIS 中枢 =（3M + 6M + 1Y + 2Y）÷ 4；若直接数据不足，则使用 CME Term SOFR 代理中枢 =（1M + 3M + 6M + 12M）÷ 4。只使用各组四条曲线与 10Y 实际利率都有值的共同交易日；直接 OIS 新鲜且完整时优先。以第 21 个共同观测减第 1 个共同观测，得到 20 个交易日变化；两项变化都大于 0 才算 2/2 独立确认。' : panel.id === 'p-ois-steep' ? '短端 =（1Y − 1M）× 100，中段 =（10Y − 1Y）× 100，长端 =（30Y − 10Y）× 100，单位为基点；只在两个期限同日都有观测时计算，缺失日期不补值，与上图同一历史覆盖。' : panel.id === 'p-term-sofr' ? '代理路径中枢 =（1M + 3M + 6M + 12M CME Term SOFR）÷ 4，只在四个期限具有共同观测日时计算。' : panel.id === 'p-real' ? '当前值减 20 个有效交易日前的值。' : '原始频率保留；不对休市日或缺失日做前向填充。')); return details; }
 
 function applyRange() { const days = RANGE_DAYS[currentRange]; chartViews.forEach(view => { const all = view.created.flatMap(x => x.spec.data); if (!all.length) return; const end = new Date(`${all.map(p => p.time).sort().at(-1)}T00:00:00Z`); if (Number.isFinite(days)) { const start = new Date(end); start.setUTCDate(start.getUTCDate() - days); view.chart.timeScale().setVisibleRange({ from: start.toISOString().slice(0, 10), to: end.toISOString().slice(0, 10) }); } else view.chart.timeScale().fitContent(); }); }
 
