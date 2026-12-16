@@ -1,0 +1,58 @@
+/* ChartAnnotations v1 (rebuilt 2026-12-16) — per-chart drawing layer. */
+.ca-root {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+.ca-root.ca-active {
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: none;
+}
+.ca-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  overflow: visible;
+}
+.ca-toolbar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 16px);
+  pointer-events: auto;
+  font: 12px/1.2 Inter, "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+.ca-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.ca-tools[hidden] { display: none; }
+.ca-btn {
+  appearance: none;
+  border: 1px solid rgba(148, 163, 184, .45);
+  border-radius: 8px;
+  padding: 5px 9px;
+  background: rgba(15, 23, 42, .82);
+  color: #e2e8f0;
+  cursor: pointer;
+  white-space: nowrap;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.ca-btn:hover { background: rgba(30, 41, 59, .92); color: #fff; }
+.ca-btn.ca-on { background: #b45309; border-color: #d97706; color: #fff; }
+.ca-toggle { opacity: .78; }
+.ca-toggle:hover { opacity: 1; }
+.ca-toggle[hidden] { display: none; }
+@media (max-width: 640px) {
+  .ca-btn { padding: 6px 8px; }
+}
