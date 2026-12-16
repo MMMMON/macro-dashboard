@@ -1831,9 +1831,6 @@ def main():
         "xag_xau": ("silver", "gold", {
             "name": "银金比", "symbol": "SI=F / GC=F", "unit": "倍",
             "note": "COMEX 白银 ÷ 黄金期货日收盘（银金比），仅取共同交易日"}),
-        "btc_xag": ("btc", "silver", {
-            "name": "BTC/白银", "symbol": "BTC-USD / SI=F", "unit": "盎司/BTC",
-            "note": "BTC 日收盘 ÷ COMEX 白银期货日收盘，仅取共同交易日；1 BTC 折合白银盎司数"}),
     }
     for key, (num_key, den_key, extra) in ratio_specs.items():
         meta = {**extra, "frequency": "daily",

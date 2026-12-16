@@ -3,7 +3,7 @@
 const COLORS = ['#9d2933', '#315f8a', '#c28a1b', '#2b7a78', '#617a3f', '#765797', '#c45d48'];
 const PANELS = [
   { id: 'crypto', title: 'BTC / ETH / 黄金', subtitle: '比特币、以太坊与 COMEX 黄金期货', keys: ['btc', 'eth', 'gold'], axes: ['left', 'right', 'right'], labels: ['BTC · USD', 'ETH · USD / 黄金 · USD/盎司'] },
-  { id: 'ratios', title: 'BTC / 黄金 与 银金比', subtitle: '1 BTC 折合黄金盎司数 × 白银/黄金价格比 × 1 BTC 折合白银盎司数', keys: ['btc_xau', 'xag_xau', 'btc_xag'], axes: ['left', 'right', 'btc-xag'], labels: ['BTC/黄金 · 盎司', 'BTC/白银 · 盎司（叠加）', '银金比 · 倍'], precisions: [2, 4, 2], percentiles: true, defaultAll: true },
+  { id: 'ratios', title: 'BTC / 黄金 与 银金比', subtitle: '1 BTC 折合黄金盎司数 × 白银/黄金价格比', keys: ['btc_xau', 'xag_xau'], axes: ['left', 'right'], labels: ['BTC/黄金 · 盎司', '银金比 · 倍'], precisions: [2, 4], percentiles: true, defaultAll: true },
   { id: 'bonds-oil', title: '中美国债与原油', subtitle: '十年期国债收益率 × WTI 原油期货', keys: ['us10y', 'cn10y', 'oil'], axes: ['left', 'left', 'right'], labels: ['国债收益率 · %', '原油 · USD/桶'] },
   { id: 'sp500', title: '美股核心指数与半导体', subtitle: 'S&P 500 / QQQ / SOXX', keys: ['sp500', 'qqq', 'soxx'], normalized: true, axes: ['right', 'right', 'right'], labels: ['', '区间首个共同交易日 = 100'] },
   { id: 'gold-dollar', title: '黄金与美元', subtitle: 'COMEX 黄金期货 × 美元指数', keys: ['gold', 'dxy'], axes: ['left', 'right'], labels: ['黄金 · USD/盎司', 'DXY · 点'] },
@@ -178,7 +178,7 @@ function initializeCharts() {
       return { key, line, label, value, button, color: COLORS[i], latest: null, data: [], percentileLines: [] };
     });
     card.lines = lines;
-    // 叠加刻度（非 left/right，如 BTC/白银）与可见轴同边距，避免贴边。
+    // 叠加刻度（非 left/right）与可见轴同边距，避免贴边。
     for (const axisId of new Set(config.axes || [])) {
       if (axisId !== 'left' && axisId !== 'right') {
         chart.priceScale(axisId).applyOptions({ scaleMargins: { top: 0.12, bottom: 0.1 } });
