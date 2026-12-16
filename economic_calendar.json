@@ -1,7 +1,7 @@
 {
   "weekStart": "2026-12-14",
   "weekEnd": "2026-12-20",
-  "generatedAt": "2026-12-15T00:00:31.742785Z",
+  "generatedAt": "2026-12-16T00:00:34.177475Z",
   "timezone": "Europe/Berlin",
   "source": "https://nfs.faireconomy.media/ff_calendar_thisweek.json",
   "events": [
@@ -54,7 +54,7 @@
       "forecast": "—",
       "previous": "-3.6%",
       "url": "",
-      "timestamp": "2026-12-15T15:50:00Z",
+      "timestamp": "2026-12-15T14:13:00Z",
       "allDay": false,
       "tags": [
         "NZD",
@@ -290,7 +290,7 @@
       "title": "Flash Services PMI",
       "country": "USD",
       "impact": "Low",
-      "forecast": "54.4",
+      "forecast": "54.5",
       "previous": "54.7",
       "url": "",
       "timestamp": "2026-12-16T14:45:00Z",
@@ -424,6 +424,20 @@
       "tags": [
         "GBP",
         "high"
+      ]
+    },
+    {
+      "title": "BOE Inflation Letter",
+      "country": "GBP",
+      "impact": "Low",
+      "forecast": "—",
+      "previous": "—",
+      "url": "",
+      "timestamp": "2026-12-17T12:00:00Z",
+      "allDay": false,
+      "tags": [
+        "GBP",
+        "inflation"
       ]
     },
     {
