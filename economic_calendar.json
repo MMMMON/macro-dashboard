@@ -1,7 +1,7 @@
 {
   "weekStart": "2026-12-14",
   "weekEnd": "2026-12-20",
-  "generatedAt": "2026-12-16T00:00:34.177475Z",
+  "generatedAt": "2026-12-17T00:00:37.155040Z",
   "timezone": "Europe/Berlin",
   "source": "https://nfs.faireconomy.media/ff_calendar_thisweek.json",
   "events": [
@@ -332,7 +332,7 @@
       "title": "Employment Change",
       "country": "AUD",
       "impact": "High",
-      "forecast": "23.0K",
+      "forecast": "21.5K",
       "previous": "-43.5K",
       "url": "",
       "timestamp": "2026-12-17T00:30:00Z",
