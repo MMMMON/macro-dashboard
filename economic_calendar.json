@@ -1,7 +1,7 @@
 {
   "weekStart": "2026-12-14",
   "weekEnd": "2026-12-20",
-  "generatedAt": "2026-12-17T00:00:37.155040Z",
+  "generatedAt": "2026-12-19T00:00:38.065221Z",
   "timezone": "Europe/Berlin",
   "source": "https://nfs.faireconomy.media/ff_calendar_thisweek.json",
   "events": [
@@ -516,7 +516,7 @@
       "forecast": "<1.50%",
       "previous": "<1.25%",
       "url": "",
-      "timestamp": "2026-12-18T03:30:00Z",
+      "timestamp": "2026-12-18T02:53:00Z",
       "allDay": false,
       "tags": [
         "JPY",
@@ -530,7 +530,7 @@
       "forecast": "—",
       "previous": "—",
       "url": "",
-      "timestamp": "2026-12-18T03:30:00Z",
+      "timestamp": "2026-12-18T02:53:00Z",
       "allDay": false,
       "tags": [
         "JPY",
@@ -585,7 +585,7 @@
       "detail": "周三 22:45 新西兰GDP 季率；周四 13:00 英国Monetary Policy Summary"
     },
     "policyFocus": {
-      "title": "日本BOJ Policy Rate · 周五 04:30",
+      "title": "日本BOJ Policy Rate · 周五 03:53",
       "detail": "预期 <1.50%，前值 <1.25%"
     },
     "specialAttention": {
