@@ -14863,10 +14863,10 @@
       "source_url": "https://finance.yahoo.com/quote/QQQ/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "ok",
+      "status": "cached",
       "stale": false,
       "last_date": "2026-12-18",
-      "message": null,
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-20",
@@ -17888,10 +17888,10 @@
       "source_url": "https://finance.yahoo.com/quote/SOXX/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "ok",
+      "status": "cached",
       "stale": false,
       "last_date": "2026-12-18",
-      "message": null,
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-20",
@@ -30012,10 +30012,10 @@
       "source_url": "https://finance.yahoo.com/quote/AAPL/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "ok",
+      "status": "cached",
       "stale": false,
       "last_date": "2026-12-18",
-      "message": null,
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-20",
@@ -33037,10 +33037,10 @@
       "source_url": "https://finance.yahoo.com/quote/MSFT/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "ok",
+      "status": "cached",
       "stale": false,
       "last_date": "2026-12-18",
-      "message": null,
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-20",
@@ -36062,10 +36062,10 @@
       "source_url": "https://finance.yahoo.com/quote/NVDA/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "ok",
+      "status": "cached",
       "stale": false,
       "last_date": "2026-12-18",
-      "message": null,
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-20",
@@ -39087,10 +39087,10 @@
       "source_url": "https://finance.yahoo.com/quote/AMZN/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "ok",
+      "status": "cached",
       "stale": false,
       "last_date": "2026-12-18",
-      "message": null,
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-20",
@@ -42112,10 +42112,10 @@
       "source_url": "https://finance.yahoo.com/quote/GOOGL/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "ok",
+      "status": "cached",
       "stale": false,
       "last_date": "2026-12-18",
-      "message": null,
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-20",
@@ -45137,10 +45137,10 @@
       "source_url": "https://finance.yahoo.com/quote/META/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "ok",
+      "status": "cached",
       "stale": false,
       "last_date": "2026-12-18",
-      "message": null,
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-20",
@@ -48162,10 +48162,10 @@
       "source_url": "https://finance.yahoo.com/quote/TSLA/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "ok",
+      "status": "cached",
       "stale": false,
       "last_date": "2026-12-18",
-      "message": null,
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-20",
@@ -279263,5 +279263,5 @@
       "tbill": "近 14 个日历日净发行≥500 亿美元为强虹吸"
     }
   },
-  "generated_at": "2026-12-19T00:38:01+00:00"
+  "generated_at": "2026-12-19T02:06:10+00:00"
 }
