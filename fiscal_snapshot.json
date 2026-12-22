@@ -5622,6 +5622,18 @@
       {
         "date": "2026-12-18",
         "value": 4.14
+      },
+      {
+        "date": "2026-12-19",
+        "value": 4.14
+      },
+      {
+        "date": "2026-12-20",
+        "value": 4.14
+      },
+      {
+        "date": "2026-12-21",
+        "value": 4.14
       }
     ],
     "THREEFYTP10": [
@@ -13355,7 +13367,7 @@
       },
       {
         "date": "2007-09-21",
-        "value": 0.7888
+        "value": 0.7887
       },
       {
         "date": "2007-09-24",
@@ -32580,14 +32592,34 @@
       {
         "date": "2026-12-11",
         "value": 0.8474
+      },
+      {
+        "date": "2026-12-14",
+        "value": 0.8259
+      },
+      {
+        "date": "2026-12-15",
+        "value": 0.805
+      },
+      {
+        "date": "2026-12-16",
+        "value": 0.8247
+      },
+      {
+        "date": "2026-12-17",
+        "value": 0.8689
+      },
+      {
+        "date": "2026-12-18",
+        "value": 0.8779
       }
     ]
   },
   "debt": {
-    "date": "2026-12-18",
-    "heldByPublic": 33077443155335.1,
-    "intragovernmental": 7781251211489.24,
-    "total": 40858694366824.34
+    "date": "2026-12-21",
+    "heldByPublic": 33078249092256.75,
+    "intragovernmental": 7788562707096.64,
+    "total": 40866811799353.39
   },
   "averageInterest": {
     "date": "2026-11-30",
@@ -32613,17 +32645,17 @@
     },
     {
       "term": "20-Year",
-      "auctionDate": "2026-11-18",
+      "auctionDate": "2026-12-22",
       "cusip": "912810UZ9",
-      "securityTerm": "20-Year",
-      "reopening": false,
-      "offering": 16000000000.0,
-      "highYield": 5.459,
-      "bidToCover": 2.63,
-      "indirectShare": 60.18468207845059,
-      "directShare": 26.740295018478143,
-      "dealerShare": 13.075022903071263,
-      "stress": 47.60692054838275,
+      "securityTerm": "19-Year 11-Month",
+      "reopening": true,
+      "offering": 13000000000.0,
+      "highYield": 5.44,
+      "bidToCover": 2.8,
+      "indirectShare": 61.55407696150858,
+      "directShare": 32.17745108754633,
+      "dealerShare": 6.268471950945104,
+      "stress": 31.172831708455274,
       "shareBasis": "competitive-awards",
       "tail": null
     },
@@ -32645,6 +32677,22 @@
     }
   ],
   "auctionHistory": [
+    {
+      "term": "20-Year",
+      "auctionDate": "2026-12-22",
+      "cusip": "912810UZ9",
+      "securityTerm": "19-Year 11-Month",
+      "reopening": true,
+      "offering": 13000000000.0,
+      "highYield": 5.44,
+      "bidToCover": 2.8,
+      "indirectShare": 61.55407696150858,
+      "directShare": 32.17745108754633,
+      "dealerShare": 6.268471950945104,
+      "stress": 31.172831708455274,
+      "shareBasis": "competitive-awards",
+      "tail": null
+    },
     {
       "term": "30-Year",
       "auctionDate": "2026-12-10",
@@ -36629,5 +36677,5 @@
     }
   },
   "errors": [],
-  "generatedAt": "2026-12-22T04:06:33Z"
+  "generatedAt": "2026-12-22T23:19:11Z"
 }
