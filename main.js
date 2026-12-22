@@ -7,6 +7,7 @@ const PANELS = [
   { id: 'bonds-oil', title: '中美国债与原油', subtitle: '十年期国债收益率 × WTI 原油期货', keys: ['us10y', 'cn10y', 'oil'], axes: ['left', 'left', 'right'], labels: ['国债收益率 · %', '原油 · USD/桶'] },
   { id: 'sp500', title: '美股核心指数与半导体', subtitle: 'S&P 500 / QQQ / SOXX', keys: ['sp500', 'qqq', 'soxx'], normalized: true, axes: ['right', 'right', 'right'], labels: ['', '区间首个共同交易日 = 100'] },
   { id: 'gold-dollar', title: '黄金与美元', subtitle: 'COMEX 黄金期货 × 美元指数', keys: ['gold', 'dxy'], axes: ['left', 'right'], labels: ['黄金 · USD/盎司', 'DXY · 点'] },
+  { id: 'gold-gvz', title: '黄金 × GVZ 波动率', subtitle: 'COMEX 黄金期货 × GVZ（Cboe 黄金 ETF 波动率指数，未来 30 天预期波动率 · 年化%）', keys: ['gold', 'gvz'], axes: ['left', 'right'], labels: ['黄金 · USD/盎司', 'GVZ · 点（年化%）'] },
   { id: 'm7', title: '美股七巨头 M7', subtitle: 'AAPL / MSFT / NVDA / AMZN / GOOGL / META / TSLA', keys: ['aapl', 'msft', 'nvda', 'amzn', 'googl', 'meta', 'tsla'], normalized: true, wide: true, labels: ['', '区间首个共同交易日 = 100'] },
   { id: 'global', title: '全球核心股指', subtitle: '美国 · 德国 · 日本 · 中国香港 · 中国内地', keys: ['sp500', 'nasdaq', 'dax', 'nikkei', 'hsi', 'shanghai'], normalized: true, wide: true, labels: ['', '本币指数 · 共同基准日 = 100'] },
   { id: 'real-inflation', title: '实际利率与通胀预期', subtitle: '美国 10Y TIPS 实际收益率 × 10Y 盈亏平衡通胀率', keys: ['real10y', 'breakeven10y'], axes: ['right', 'right'], labels: ['', '收益率 · %'] },

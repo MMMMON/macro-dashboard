@@ -79,6 +79,7 @@ YAHOO = {
     "qqq": ("QQQ", "纳斯达克 100 ETF (QQQ)", "USD"),
     "soxx": ("SOXX", "半导体 ETF (SOXX)", "USD"),
     "gold": ("GC=F", "COMEX 黄金期货", "USD/盎司"),
+    "gvz": ("^GVZ", "GVZ 黄金波动率指数", "点（年化%）"),
     "silver": ("SI=F", "COMEX 白银期货", "USD/盎司"),
     "dxy": ("DX-Y.NYB", "美元指数 DXY", "点"),
     "aapl": ("AAPL", "Apple", "USD"),
@@ -1804,7 +1805,9 @@ def main():
         meta = {"name": name, "symbol": symbol, "unit": unit, "frequency": "daily",
                 "source": "Yahoo Finance / yfinance", "stale_days": 1 if key in {"btc", "eth"} else 7,
                 "source_url": f"https://finance.yahoo.com/quote/{symbol}/",
-                "note": "日线复权收盘；期货为连续近月合约，换月可能跳变" if key in {"oil", "gold", "silver"} else "日线复权收盘"}
+                "note": ("Cboe 黄金 ETF 波动率指数（GVZ，黄金版 VIX）：由 GLD 期权反推的未来 30 天预期波动率，年化%；日线收盘，来源 Yahoo Finance ^GVZ"
+                         if key == "gvz" else
+                         "日线复权收盘；期货为连续近月合约，换月可能跳变" if key in {"oil", "gold", "silver"} else "日线复权收盘")}
         if key not in {"btc", "eth"}:
             meta["stale_business_days"] = 1
         series[key] = make_series(meta, yahoo.get(key, []), old.get(key, {}), start, end,
