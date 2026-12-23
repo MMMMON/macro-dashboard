@@ -12,10 +12,10 @@
       "stale_days": 1,
       "source_url": "https://finance.yahoo.com/quote/BTC-USD/",
       "note": "日线复权收盘",
-      "status": "cached",
+      "status": "ok",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "Yahoo 暂不可用",
+      "message": null,
       "data": [
         {
           "time": "2023-12-24",
@@ -4395,7 +4395,7 @@
         },
         {
           "time": "2026-12-22",
-          "value": 48318.921875
+          "value": 47983.519531
         }
       ]
     },
@@ -4408,10 +4408,10 @@
       "stale_days": 1,
       "source_url": "https://finance.yahoo.com/quote/ETH-USD/",
       "note": "日线复权收盘",
-      "status": "cached",
+      "status": "ok",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "Yahoo 暂不可用",
+      "message": null,
       "data": [
         {
           "time": "2023-12-24",
@@ -8791,7 +8791,7 @@
         },
         {
           "time": "2026-12-22",
-          "value": 1552.27002
+          "value": 1545.010254
         }
       ]
     },
@@ -8805,10 +8805,10 @@
       "source_url": "https://finance.yahoo.com/quote/CL=F/",
       "note": "日线复权收盘；期货为连续近月合约，换月可能跳变",
       "stale_business_days": 1,
-      "status": "cached",
+      "status": "ok",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "Yahoo 暂不可用",
+      "message": null,
       "data": [
         {
           "time": "2023-12-26",
@@ -11820,7 +11820,7 @@
         },
         {
           "time": "2026-12-22",
-          "value": 83.949997
+          "value": 84.339996
         }
       ]
     },
@@ -11837,7 +11837,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-26",
@@ -14858,7 +14858,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-26",
@@ -17879,7 +17879,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-26",
@@ -20897,10 +20897,10 @@
       "source_url": "https://finance.yahoo.com/quote/GC=F/",
       "note": "日线复权收盘；期货为连续近月合约，换月可能跳变",
       "stale_business_days": 1,
-      "status": "cached",
+      "status": "ok",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "Yahoo 暂不可用",
+      "message": null,
       "data": [
         {
           "time": "2023-12-26",
@@ -23912,7 +23912,7 @@
         },
         {
           "time": "2026-12-22",
-          "value": 3621.100098
+          "value": 3607.300049
         }
       ]
     },
@@ -23929,7 +23929,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-26",
@@ -26947,10 +26947,10 @@
       "source_url": "https://finance.yahoo.com/quote/SI=F/",
       "note": "日线复权收盘；期货为连续近月合约，换月可能跳变",
       "stale_business_days": 1,
-      "status": "cached",
+      "status": "ok",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "Yahoo 暂不可用",
+      "message": null,
       "data": [
         {
           "time": "2023-12-26",
@@ -29962,7 +29962,7 @@
         },
         {
           "time": "2026-12-22",
-          "value": 41.724998
+          "value": 40.977001
         }
       ]
     },
@@ -29979,7 +29979,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-26",
@@ -33008,7 +33008,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-26",
@@ -36029,7 +36029,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-26",
@@ -39050,7 +39050,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-26",
@@ -42071,7 +42071,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-26",
@@ -45092,7 +45092,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-26",
@@ -48113,7 +48113,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-26",
@@ -51134,7 +51134,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-26",
@@ -54155,7 +54155,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-26",
@@ -57176,7 +57176,7 @@
       "status": "cached",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "Yahoo 暂不可用",
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2023-12-27",
@@ -60230,10 +60230,10 @@
       "source_url": "https://finance.yahoo.com/quote/^N225/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "cached",
+      "status": "ok",
       "stale": false,
       "last_date": "2026-12-21",
-      "message": "Yahoo 暂不可用",
+      "message": null,
       "data": [
         {
           "time": "2023-12-25",
@@ -63159,10 +63159,10 @@
       "source_url": "https://finance.yahoo.com/quote/^HSI/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "cached",
+      "status": "ok",
       "stale": false,
       "last_date": "2026-12-21",
-      "message": "Yahoo 暂不可用",
+      "message": null,
       "data": [
         {
           "time": "2023-12-27",
@@ -66116,10 +66116,10 @@
       "source_url": "https://finance.yahoo.com/quote/000001.SS/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "cached",
+      "status": "ok",
       "stale": false,
       "last_date": "2026-12-21",
-      "message": "Yahoo 暂不可用",
+      "message": null,
       "data": [
         {
           "time": "2023-12-25",
@@ -69029,10 +69029,10 @@
       "source_url": "https://finance.yahoo.com/quote/GC=F/",
       "stale_days": 7,
       "stale_business_days": 1,
-      "status": "cached",
+      "status": "ok",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "上游返回不完整，保留上次有效数据",
+      "message": null,
       "data": [
         {
           "time": "2014-09-17",
@@ -81372,7 +81372,7 @@
         },
         {
           "time": "2026-12-22",
-          "value": 13.369205
+          "value": 13.301782
         }
       ]
     },
@@ -81386,10 +81386,10 @@
       "source_url": "https://finance.yahoo.com/quote/GC=F/",
       "stale_days": 7,
       "stale_business_days": 1,
-      "status": "cached",
+      "status": "ok",
       "stale": false,
       "last_date": "2026-12-22",
-      "message": "上游返回不完整，保留上次有效数据",
+      "message": null,
       "data": [
         {
           "time": "2000-08-30",
@@ -107797,7 +107797,7 @@
         },
         {
           "time": "2026-12-22",
-          "value": 0.011524
+          "value": 0.011359
         }
       ]
     },
@@ -164749,7 +164749,7 @@
         "note": "西班牙央行按二级市场成交编制的国债收益率；日频，不前向填充。",
         "status": "ok",
         "stale": false,
-        "last_date": "2026-12-18",
+        "last_date": "2026-12-21",
         "message": null,
         "data": [
           {
@@ -167807,6 +167807,10 @@
           {
             "time": "2026-12-18",
             "value": 2.733
+          },
+          {
+            "time": "2026-12-21",
+            "value": 2.753
           }
         ]
       },
@@ -167821,7 +167825,7 @@
         "note": "西班牙央行按二级市场成交编制的国债收益率；日频，不前向填充。",
         "status": "ok",
         "stale": false,
-        "last_date": "2026-12-18",
+        "last_date": "2026-12-21",
         "message": null,
         "data": [
           {
@@ -170331,6 +170335,10 @@
           {
             "time": "2026-12-18",
             "value": 3.04
+          },
+          {
+            "time": "2026-12-21",
+            "value": 3.05
           }
         ]
       },
@@ -170345,7 +170353,7 @@
         "note": "西班牙央行按二级市场成交编制的国债收益率；日频，不前向填充。",
         "status": "ok",
         "stale": false,
-        "last_date": "2026-12-18",
+        "last_date": "2026-12-21",
         "message": null,
         "data": [
           {
@@ -173407,6 +173415,10 @@
           {
             "time": "2026-12-18",
             "value": 3.577
+          },
+          {
+            "time": "2026-12-21",
+            "value": 3.65
           }
         ]
       },
@@ -173421,7 +173433,7 @@
         "note": "西班牙央行按二级市场成交编制的国债收益率；日频，不前向填充。",
         "status": "ok",
         "stale": false,
-        "last_date": "2026-12-18",
+        "last_date": "2026-12-21",
         "message": null,
         "data": [
           {
@@ -176479,6 +176491,10 @@
           {
             "time": "2026-12-18",
             "value": 3.7
+          },
+          {
+            "time": "2026-12-21",
+            "value": 3.74
           }
         ]
       },
@@ -176584,7 +176600,7 @@
         "note": "欧元区 AAA 评级中央政府债券收益率曲线的 10Y 平价收益率。",
         "status": "ok",
         "stale": false,
-        "last_date": "2026-12-21",
+        "last_date": "2026-12-22",
         "message": null,
         "data": [
           {
@@ -179634,6 +179650,10 @@
           {
             "time": "2026-12-21",
             "value": 3.229912
+          },
+          {
+            "time": "2026-12-22",
+            "value": 3.253532
           }
         ]
       }
@@ -185701,7 +185721,7 @@
         "note": "相对德国基准的名义收益率利差；仅按共同观测日期计算 (A−B)×100，不前向填充。",
         "status": "ok",
         "stale": false,
-        "last_date": "2026-12-18",
+        "last_date": "2026-12-21",
         "message": null,
         "data": [
           {
@@ -188735,6 +188755,10 @@
           {
             "time": "2026-12-18",
             "value": 52.0
+          },
+          {
+            "time": "2026-12-21",
+            "value": 54.0
           }
         ]
       },
@@ -188750,7 +188774,7 @@
         "note": "跨市场利率差，不代表主权信用利差；仅按共同观测日期计算 (A−B)×100，不前向填充。",
         "status": "ok",
         "stale": false,
-        "last_date": "2026-12-21",
+        "last_date": "2026-12-22",
         "message": null,
         "data": [
           {
@@ -191692,6 +191716,10 @@
           {
             "time": "2026-12-21",
             "value": 179.0088
+          },
+          {
+            "time": "2026-12-22",
+            "value": 176.6468
           }
         ]
       }
@@ -214107,7 +214135,7 @@
         "note": "纽约联储官方参考利率（FRED SOFR 的原始发布方）；FRED 不可用时自动切换",
         "status": "ok",
         "stale": false,
-        "last_date": "2026-12-21",
+        "last_date": "2026-12-22",
         "message": null,
         "data": [
           {
@@ -217088,6 +217116,10 @@
           },
           {
             "time": "2026-12-21",
+            "value": 4.17
+          },
+          {
+            "time": "2026-12-22",
             "value": 4.17
           }
         ]
@@ -282084,5 +282116,5 @@
       "tbill": "近 14 个日历日净发行≥500 亿美元为强虹吸"
     }
   },
-  "generated_at": "2026-12-23T03:26:54+00:00"
+  "generated_at": "2026-12-23T15:03:35+00:00"
 }
