@@ -32620,10 +32620,10 @@
     ]
   },
   "debt": {
-    "date": "2026-12-22",
-    "heldByPublic": 33058462227029.14,
-    "intragovernmental": 7806604522648.85,
-    "total": 40865066749677.99
+    "date": "2026-12-23",
+    "heldByPublic": 33053726903343.55,
+    "intragovernmental": 7780207632739.32,
+    "total": 40833934536082.87
   },
   "averageInterest": {
     "date": "2026-11-30",
@@ -36681,5 +36681,5 @@
     }
   },
   "errors": [],
-  "generatedAt": "2026-12-24T03:39:16Z"
+  "generatedAt": "2026-12-24T23:19:57Z"
 }
