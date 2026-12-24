@@ -81,6 +81,7 @@ YAHOO = {
     "gold": ("GC=F", "COMEX 黄金期货", "USD/盎司"),
     "gvz": ("^GVZ", "GVZ 黄金波动率指数", "点（年化%）"),
     "silver": ("SI=F", "COMEX 白银期货", "USD/盎司"),
+    "hui": ("^HUI", "NYSE Arca 黄金矿股指数 HUI", "点"),
     "dxy": ("DX-Y.NYB", "美元指数 DXY", "点"),
     "aapl": ("AAPL", "Apple", "USD"),
     "msft": ("MSFT", "Microsoft", "USD"),
@@ -1170,7 +1171,7 @@ def fetch_yahoo_ratio_history(end: date):
         from curl_cffi.requests import Session
         session = Session(impersonate="chrome", verify=os.environ["YFINANCE_CA_BUNDLE"])
     result = {}
-    for key in ("btc", "gold", "silver"):
+    for key in ("btc", "gold", "silver", "hui"):
         symbol = YAHOO[key][0]
         points = []
         for attempt in range(2):
@@ -1807,6 +1808,8 @@ def main():
                 "source_url": f"https://finance.yahoo.com/quote/{symbol}/",
                 "note": ("Cboe 黄金 ETF 波动率指数（GVZ，黄金版 VIX）：由 GLD 期权反推的未来 30 天预期波动率，年化%；日线收盘，来源 Yahoo Finance ^GVZ"
                          if key == "gvz" else
+                         "NYSE Arca Gold BUGS 指数（未对冲金矿股价格指数，非 ETF、无费用与分红口径）；日线收盘，来源 Yahoo Finance ^HUI"
+                         if key == "hui" else
                          "日线复权收盘；期货为连续近月合约，换月可能跳变" if key in {"oil", "gold", "silver"} else "日线复权收盘")}
         if key not in {"btc", "eth"}:
             meta["stale_business_days"] = 1
@@ -1820,7 +1823,7 @@ def main():
     # than shrinking it back to the display window.
     ratio_history = {}
     if args.skip_yahoo:
-        ratio_history = {key: series[key]["data"] for key in ("btc", "gold", "silver")}
+        ratio_history = {key: series[key]["data"] for key in ("btc", "gold", "silver", "hui")}
     else:
         print("Fetching Yahoo long history for ratios...", flush=True)
         try:
@@ -1834,6 +1837,9 @@ def main():
         "xag_xau": ("silver", "gold", {
             "name": "银金比", "symbol": "SI=F / GC=F", "unit": "倍",
             "note": "COMEX 白银 ÷ 黄金期货日收盘（银金比），仅取共同交易日"}),
+        "hui_xau": ("hui", "gold", {
+            "name": "矿股/金价", "symbol": "^HUI / GC=F", "unit": "点/(USD/盎司)",
+            "note": "NYSE Arca 黄金矿股指数 HUI ÷ COMEX 黄金期货日收盘，仅取共同交易日；矿股相对金价的强弱"}),
     }
     for key, (num_key, den_key, extra) in ratio_specs.items():
         meta = {**extra, "frequency": "daily",
