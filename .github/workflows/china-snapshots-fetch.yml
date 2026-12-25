@@ -1,0 +1,141 @@
+name: china-snapshots-fetch
+
+# Lightweight China-group snapshot landing, public-repo runner (Actions free).
+# Why separate from hub-fetch: hub-fetch's last evening slot lands ~23:15 UTC;
+# when a China-group worker only recovers after that (2026-12-25: a-share-style
+# csindex rows for 12-24 missing/misaligned all day, worker recovered at the
+# 00:00 UTC updater batch), the hub snapshot stays a day behind and fails the
+# 01:20 Berlin freshness check even though the worker is current. The updater
+# dispatches this job from its 00:15 UTC stale-retry tick when a-share-style
+# or china-macro advanced after the last hub-fetch slot (or was just
+# stale-triggered); it lands in ~1-2 minutes, before the check. No schedule:
+# dispatch-only, normal days zero runs.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: china-snapshots-fetch
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout macro-hub (deploy key)
+        uses: actions/checkout@v4
+        with:
+          repository: MMMMON/macro-hub
+          ssh-key: ${{ secrets.HUB_DEPLOY_KEY }}
+          path: hub
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Refresh China-group board snapshots (Access service token)
+        working-directory: hub
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          # Expected observationDate = Beijing yesterday, skipping weekends
+          # (same rule as updater stale-retry / freshness check).
+          expected=$(python3 -c "
+          import datetime
+          d = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=8)).date()
+          d -= datetime.timedelta(days=1)
+          while d.weekday() >= 5:
+              d -= datetime.timedelta(days=1)
+          print(d.isoformat())
+          ")
+          echo "expected observationDate >= $expected"
+          fetch_board() {
+            # Same reliability rules as hub-fetch fetch_board: no -f, print
+            # rc/HTTP/bytes per attempt, JSON + observationDate validation.
+            # Extra: retry while observationDate < expected (worker refresh
+            # triggered seconds ago may not have landed in its KV yet).
+            url="$1"; dest="$2"
+            tmp="$(mktemp)"; errlog="$(mktemp)"
+            attempt=1
+            while [ "$attempt" -le 8 ]; do
+              : > "$errlog"; : > "$tmp"
+              rc=0
+              http_code="$(curl -sS --max-time 120 -o "$tmp" -w '%{http_code}' \
+                -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+                -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
+                "$url" 2>"$errlog")" || rc=$?
+              bytes="$(wc -c < "$tmp" | tr -d ' ')"
+              obs=""
+              if [ "$rc" -eq 0 ] && [ "$http_code" = "200" ]; then
+                obs=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('observationDate') or '')" "$tmp" 2>"$errlog") || obs=""
+              fi
+              if [ -n "$obs" ]; then
+                if [ "$obs" \> "$expected" ] || [ "$obs" = "$expected" ]; then
+                  mv "$tmp" "$dest"
+                  echo "updated $dest <- $url (HTTP 200, $bytes bytes, observationDate $obs, attempt $attempt)"
+                  rm -f "$errlog"
+                  return 0
+                fi
+                echo "::warning::fetch_board $dest attempt $attempt/8: observationDate $obs < expected $expected; worker refresh may still be landing"
+              else
+                echo "::warning::fetch_board $dest attempt $attempt/8: curl rc=$rc http=${http_code:-000} bytes=$bytes error: $(cat "$errlog")"
+              fi
+              attempt=$((attempt+1))
+              if [ "$attempt" -le 8 ]; then sleep 20; fi
+            done
+            echo "::error::snapshot refresh failed for $dest ($url) after 8 attempts; keeping previous snapshot"
+            rm -f "$tmp" "$errlog"
+            return 1
+          }
+          fail=0
+          fetch_board "https://china-macro-dashboard.nuobeierczw.workers.dev/api/dashboard" boards/china-funding/api/dashboard || fail=1
+          fetch_board "https://china-macro-dashboard.nuobeierczw.workers.dev/api/dashboard" boards/industrial-receivables/api/dashboard || fail=1
+          fetch_board "https://a-share-style-dashboard.nuobeierczw.workers.dev/api/dashboard" boards/a-share-style/api/dashboard || fail=1
+          tmp="$(mktemp)"
+          if curl -sf --max-time 120 -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" "https://china-macro-dashboard.nuobeierczw.workers.dev/chinabond-ncd.json" -o "$tmp" \
+             && python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$tmp"; then
+            mv "$tmp" boards/china-funding/chinabond-ncd.json
+            echo "updated boards/china-funding/chinabond-ncd.json"
+          else
+            echo "::warning::chinabond-ncd.json not refreshed (source may not serve it); keeping archived copy"
+            rm -f "$tmp"
+          fi
+          python3 -c "import json; [print(p, 'observationDate =', json.load(open(p)).get('observationDate')) for p in ('boards/china-funding/api/dashboard','boards/industrial-receivables/api/dashboard','boards/a-share-style/api/dashboard')]"
+          if [ "$fail" -ne 0 ]; then
+            echo "::error::one or more China-group snapshots did not reach expected observationDate $expected"
+            exit 1
+          fi
+      - name: Commit data
+        working-directory: hub
+        run: |
+          git config user.name "macro-hub-bot"
+          git config user.email "actions@users.noreply.github.com"
+          FILES="boards/china-funding/api/dashboard boards/industrial-receivables/api/dashboard boards/a-share-style/api/dashboard boards/china-funding/chinabond-ncd.json"
+          # Same convergence logic as hub-fetch/nz-fetch: generated files,
+          # --mixed (not --soft) so code commits landing during this run
+          # are never reverted by the data commit.
+          attempt=1
+          while [ "$attempt" -le 3 ]; do
+            git fetch origin "main"
+            git reset --mixed "origin/main"
+            git add $FILES
+            if git diff --cached --quiet; then
+              echo "working tree matches origin/main; nothing to commit"
+            else
+              git commit -m "data: china snapshots $(date -u +%F)"
+            fi
+            if git push origin "HEAD:main"; then
+              echo "pushed on attempt $attempt"
+              break
+            fi
+            echo "::warning::push attempt $attempt rejected; re-syncing with origin and retrying"
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::push failed after 3 attempts"
+              exit 1
+            fi
+            attempt=$((attempt+1))
+            sleep $((attempt * 10))
+          done
