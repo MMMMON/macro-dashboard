@@ -1,7 +1,7 @@
 {
   "weekStart": "2026-12-28",
   "weekEnd": "2027-01-03",
-  "generatedAt": "2026-12-27T06:42:37.365734Z",
+  "generatedAt": "2026-12-29T00:00:37.288515Z",
   "timezone": "Europe/Berlin",
   "source": "https://nfs.faireconomy.media/ff_calendar_thisweek.json",
   "events": [
@@ -23,7 +23,7 @@
       "title": "Chicago PMI",
       "country": "USD",
       "impact": "Low",
-      "forecast": "56.1",
+      "forecast": "56.2",
       "previous": "57.4",
       "url": "",
       "timestamp": "2026-12-30T14:45:00Z",
@@ -51,7 +51,7 @@
       "title": "Manufacturing PMI",
       "country": "CNY",
       "impact": "Low",
-      "forecast": "49.3",
+      "forecast": "49.4",
       "previous": "49.4",
       "url": "",
       "timestamp": "2026-12-31T01:30:00Z",
