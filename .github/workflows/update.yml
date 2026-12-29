@@ -104,6 +104,27 @@ jobs:
         # (observation date is printed), and failures show in this log.
         continue-on-error: true
         run: python -u fetch_iv.py
+      - name: Publish watchlist IV history to pmrd KV
+        # Same ingest credential + Access service token as leading-risk-fetch.
+        # Non-blocking for the same reason as the fetch step; a stale panel
+        # observation date is the visible failure signal.
+        continue-on-error: true
+        env:
+          LEADING_INGEST_SECRET: ${{ secrets.LEADING_INGEST_SECRET }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          test -n "$LEADING_INGEST_SECRET"
+          test -n "$CF_ACCESS_CLIENT_ID"
+          test -n "$CF_ACCESS_CLIENT_SECRET"
+          curl --fail-with-body --retry 3 --retry-all-errors \
+            -H "Authorization: Bearer $LEADING_INGEST_SECRET" \
+            -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+            -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
+            -H "Content-Type: application/json" \
+            --data-binary @data/iv-history.json \
+            https://public-market-risk-dashboard.pages.dev/api/cron/ingest-iv
       - name: Commit changed snapshot and push default branch
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
