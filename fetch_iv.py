@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Watchlist ATM implied-volatility snapshot, accumulated daily.
 
-Symbols mirror WATCHLIST_SYMBOLS in the pmrd repo (lib/config/symbols.ts):
-OXY, MCD, TLT, NEM, SPCX, SOXX.
+Symbols mirror WATCHLIST_SYMBOLS in the pmrd repo (lib/config/symbols.ts)
+plus IV-only extras NVDA, TSLA (added 2026-12-29 at user request for the
+IV panel; not part of the watchlist proper):
+OXY, MCD, TLT, NEM, SPCX, SOXX, NVDA, TSLA.
 
 Method (fixed definition, do not change silently):
 - Yahoo Finance option chain via yfinance. Yahoo's own impliedVolatility
@@ -36,6 +38,8 @@ SYMBOLS = [
     ("NEM", "纽蒙特矿业"),
     ("SPCX", "SpaceX"),
     ("SOXX", "iShares 半导体 ETF"),
+    ("NVDA", "英伟达"),
+    ("TSLA", "特斯拉"),
 ]
 RISK_FREE = 0.04
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "iv-history.json")
