@@ -157,6 +157,11 @@ const PANELS = [
       what: '上图七条 OIS 曲线压成三段斜率，单位基点：短端 1Y−1M、中段 10Y−1Y、长端 30Y−10Y。水平告诉你钱现在多贵，斜率告诉你市场押它接下来更贵还是更便宜。',
       how: '只看短端线的正负：为正 = 市场在押加息或高位更久，分母还要涨；为负 = 市场在押降息，分母见顶回落；变号就是路径预期转向。中段为负，说明高利率被当作阶段性的；长端主要读期限溢价与财政压力，是慢变量。',
       mistake: '中段和长端不能按加息/降息读；价差是市场定价不是承诺，单日跳动也不等于转向，要看它是否持续穿过零线。' },
+    { id: 'p-kalshi-fed', title: 'Kalshi 美联储会议概率', unit: '%（归一化）', lines: () => kalshiHistoryLines(),
+      what: 'Kalshi 预测市场 KXFEDDECISION 合约：每次 FOMC 会议五档互斥结果（降息 >25bp／降息 25bp／维持／加息 25bp／加息 >25bp），按美联储公布结果结算。上方横条是下两次会议当前概率，下方曲线是下次会议各档概率的日频走势。',
+      reference: { label: 'Kalshi 合约条款（结算定义）', url: 'https://assets.kalshi.com/contract_terms/FEDDECISION.pdf' },
+      how: '先看最高档和第二档的差距，再看曲线斜率：概率快速迁移说明预期在重定价；与上方 OIS 短端（1M）方向对照，两边同向才算分母预期确认，分叉时先查流动性和结算定义。',
+      mistake: '价格含交易费用与风险溢价，归一化概率不等于真实概率；低流动性档位（价差宽或 24h 量薄）已标注，其读数噪声大。会议取消时按合约条款「维持」结算。' },
     { id: 'p-term-sofr', title: 'CME Term SOFR · 短端路径代理', unit: '%', lines: d => [
       { name: '1M Term SOFR', data: series('term_sofr_1m'), color: '#8d281f' },
       { name: '3M Term SOFR', data: series('term_sofr_3m'), color: '#b45b31' },
@@ -171,6 +176,61 @@ const PANELS = [
     { id: 'p-curve', title: '收益率曲线、斜率与 10Y ACM 参考', unit: '% / bp', lines: d => [{ name: '2Y', data: series('dgs2'), color: '#9d2933' }, { name: '5Y', data: series('dgs5'), color: '#c26b70' }, { name: '10Y', data: series('dgs10'), color: '#315f8a', width: 3 }, { name: '30Y', data: series('dgs30'), color: '#19252e' }, { name: '2s10s', data: d.curve2s10s, color: '#24756f', scale: 'left' }, { name: '5s30s', data: d.curve5s30s, color: '#72a9a4', scale: 'left' }, { name: '10Y ACM 期限溢价', data: series('acm_10y'), color: '#a97513' }], what: '四个期限描述整条曲线；斜率用基点表示。10Y ACM 是模型估算的期限溢价参考。', how: '熊陡且期限溢价同步上升，才提示长端可能从增长定价切向财政供给定价。', mistake: '10Y ACM 不能冒充 30Y 期限溢价；财政主导仍需人工结合供给与通胀确认。' },
   ]},
 ];
+
+const KALSHI_COLORS = { C26: '#24756f', C25: '#53a8a0', H0: '#776f67', H25: '#9d2933', H26: '#5c1a20' };
+function kalshiData() { return liquidity?.kalshi_fed || null; }
+function kalshiHistoryLines() {
+  const meeting = kalshiData()?.meetings?.[0];
+  if (!meeting?.history) return [];
+  return meeting.buckets.map(bucket => ({
+    name: bucket.label,
+    data: validSeries({ data: meeting.history[bucket.key] || [] }),
+    color: KALSHI_COLORS[bucket.key] || '#64748b',
+    width: bucket.key === 'H25' || bucket.key === 'H0' ? 3 : 2,
+  })).filter(line => line.data.length);
+}
+function kalshiWeekday(dateText) {
+  return ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][new Date(`${dateText}T12:00:00Z`).getUTCDay()];
+}
+function renderKalshiBars(visual) {
+  const kalshi = kalshiData();
+  const wrap = el('section', 'kalshi-fed');
+  if (!kalshi || kalshi.status === 'unavailable' || !kalshi.meetings?.length) {
+    wrap.append(el('p', 'ois-history-status', `Kalshi 数据未接通${kalshi?.message ? `：${kalshi.message}` : ''}`));
+    visual.insertBefore(wrap, visual.querySelector('.explain-plot'));
+    return;
+  }
+  const fetched = kalshi.fetched_at ? new Date(kalshi.fetched_at) : null;
+  const ageHours = fetched ? (Date.now() - fetched.getTime()) / 3600000 : Infinity;
+  const stale = kalshi.status === 'cached' || ageHours > 48;
+  const status = el('p', `kalshi-status${stale ? ' is-stale' : ''}`);
+  status.setAttribute('role', 'status');
+  status.textContent = `${stale ? '⚠ 数据过期/沿用上期 · ' : ''}Kalshi KXFEDDECISION · 抓取 ${fetched ? fetched.toLocaleString('zh-CN', { timeZone: 'Europe/Berlin', hour12: false }) : '未知'} 柏林时间 · 结算源：美联储公布结果${kalshi.message ? ` · ${kalshi.message}` : ''}`;
+  wrap.append(status);
+  kalshi.meetings.forEach((meeting, index) => {
+    const block = el('div', 'kalshi-meeting');
+    block.append(el('h4', 'kalshi-meeting-title', `${index === 0 ? '下次会议' : '再下次会议'} · ${meeting.meeting_date}（${kalshiWeekday(meeting.meeting_date)}）· 五档 mid 合计 ${nf(meeting.mid_sum, 3)}`));
+    meeting.buckets.forEach(bucket => {
+      const row = el('div', 'kalshi-row');
+      const barWrap = el('div', 'kalshi-bar-wrap');
+      const bar = el('div', 'kalshi-bar');
+      bar.style.width = `${Math.max(bucket.prob, 0.4)}%`;
+      bar.style.background = KALSHI_COLORS[bucket.key] || '#64748b';
+      barWrap.append(bar);
+      row.append(
+        el('span', 'kalshi-label', bucket.label),
+        barWrap,
+        el('strong', 'kalshi-prob', `${nf(bucket.prob, 1)}%`),
+        el('span', 'kalshi-meta', `mid ${nf(bucket.mid, 3)} · 价差 ${nf(bucket.spread_cents, 0)}¢ · 24h量 ${nf(bucket.volume_24h, 0)} · 未平仓 ${nf(bucket.open_interest, 0)}${bucket.low_liquidity ? ' · 低流动性' : ''}`),
+      );
+      block.append(row);
+    });
+    wrap.append(block);
+  });
+  const historyDays = kalshi.meetings[0]?.history?.H25?.length || 0;
+  wrap.append(el('p', 'kalshi-note', `口径：prob = 各档 Yes 买卖中值 mid ÷ 五档 mid 合计（归一化到 100%）；价格含费用与风险溢价，不等于真实概率。下方曲线为下次会议各档归一化概率日频走势（Kalshi 日线 bid/ask 收盘中值，${historyDays} 个共同观测日，缺日不补值）。`));
+  visual.insertBefore(wrap, visual.querySelector('.explain-plot'));
+}
 
 function createChart(container, panel, d) {
   if (!window.LightweightCharts) {
@@ -301,7 +361,13 @@ function renderOisTermStructures(container) {
   container.append(section);
 }
 
-function lastReading(panel, d) { const available = panel.lines(d).filter(line => line.data.length).map(line => `${line.name} ${nf(line.data.at(-1).value, line.name.includes('bp') || panel.unit === '基点' ? 1 : 3)}（${line.data.at(-1).time}）`); if (!available.length) return '数据不足，等待下一次有效更新。'; if (panel.id === 'q-buffer' && d.rrpBuffer.length) { const point = d.rrpBuffer.at(-1); return `${available.slice(0, 3).join(' · ')}。海绵判定：${point.value > 0 ? '正值，缓冲仍在' : '零或负值，缓冲不足'}。`; } return available.slice(0, 3).join(' · '); }
+function lastReading(panel, d) {
+  if (panel.id === 'p-kalshi-fed') {
+    const meeting = kalshiData()?.meetings?.[0];
+    if (!meeting) return 'Kalshi 数据未接通。';
+    const ranked = [...meeting.buckets].sort((a, b) => b.prob - a.prob);
+    return `${meeting.meeting_date}（${kalshiWeekday(meeting.meeting_date)}）会议：${ranked[0].label} ${nf(ranked[0].prob, 1)}% 居首，${ranked[1].label} ${nf(ranked[1].prob, 1)}% 次之；五档归一化合计 100%。`;
+  } const available = panel.lines(d).filter(line => line.data.length).map(line => `${line.name} ${nf(line.data.at(-1).value, line.name.includes('bp') || panel.unit === '基点' ? 1 : 3)}（${line.data.at(-1).time}）`); if (!available.length) return '数据不足，等待下一次有效更新。'; if (panel.id === 'q-buffer' && d.rrpBuffer.length) { const point = d.rrpBuffer.at(-1); return `${available.slice(0, 3).join(' · ')}。海绵判定：${point.value > 0 ? '正值，缓冲仍在' : '零或负值，缓冲不足'}。`; } return available.slice(0, 3).join(' · '); }
 function firstLayerReading(d) {
   if (!d.firstLayer) return { state: 'pending', text: '数据不足：直接 OIS 或 CME Term SOFR 代理与 10Y 实际利率尚无同一窗口的 21 个新鲜共同观测，暂不能计算 20 个交易日变化。' };
   const oisUp = d.firstLayer.left > 0; const realUp = d.firstLayer.right > 0; const confirmations = Number(oisUp) + Number(realUp);
@@ -314,7 +380,7 @@ function renderDashboard(d) {
   chartViews.forEach(view => view.chart?.remove());
   const root = $('dashboard-sections'); root.replaceChildren(); chartViews.length = 0;
   PANELS.forEach(group => { const section = el('section', `factor-section factor-${group.section}`); const head = el('div', 'factor-heading'); head.append(el('span', 'factor-icon large', group.icon), el('div')); head.lastChild.append(el('p', 'eyebrow', `LAYER / ${group.section.toUpperCase()}`), el('h2', '', group.title), el('p', '', group.intro)); section.append(head);
-    group.panels.forEach(panel => { const article = el('article', 'explain-panel'); const visual = el('div', 'panel-visual'); const heading = el('div', 'panel-title'); heading.append(el('div', '', panel.title), el('span', '', panel.unit)); const legend = el('div', 'panel-legend'); panel.lines(d).forEach(line => { const point = latest(line.data); const item = el('span', '', point ? `${line.name} ${nf(point.value, panel.unit === '基点' ? 1 : 3)} · ${point.time}` : `${line.name} · 暂无数据`); item.style.setProperty('--series-color', line.color); legend.append(item); }); const plot = el('div', 'explain-plot'); visual.append(heading, legend, plot); if (panel.id === 'p-ois') renderOisTermStructures(visual); const explainer = el('aside', 'chart-explainer'); explainer.append(el('h3', '', '读图说明'), explanation('是什么', panel.what)); if (panel.reference) explainer.append(referenceLink(panel.reference)); explainer.append(explanation('怎么看', panel.how)); if (panel.id === 'q-corridor') explainer.append(rateCorridorGuide()); if (panel.id === 'p-ois') { const verdict = firstLayerReading(d); const row = explanation('第一层判定', verdict.text); row.className = `layer-verdict ${verdict.state}`; explainer.append(row); } explainer.append(explanation('本次变化', lastReading(panel, d)), explanation('不能据此认定', panel.mistake), formula(panel)); article.append(visual, explainer); section.append(article); chartViews.push(createChart(plot, panel, d)); }); root.append(section); });
+    group.panels.forEach(panel => { const article = el('article', 'explain-panel'); const visual = el('div', 'panel-visual'); const heading = el('div', 'panel-title'); heading.append(el('div', '', panel.title), el('span', '', panel.unit)); const legend = el('div', 'panel-legend'); panel.lines(d).forEach(line => { const point = latest(line.data); const item = el('span', '', point ? `${line.name} ${nf(point.value, panel.unit === '基点' ? 1 : 3)} · ${point.time}` : `${line.name} · 暂无数据`); item.style.setProperty('--series-color', line.color); legend.append(item); }); const plot = el('div', 'explain-plot'); visual.append(heading, legend, plot); if (panel.id === 'p-ois') renderOisTermStructures(visual); if (panel.id === 'p-kalshi-fed') renderKalshiBars(visual); const explainer = el('aside', 'chart-explainer'); explainer.append(el('h3', '', '读图说明'), explanation('是什么', panel.what)); if (panel.reference) explainer.append(referenceLink(panel.reference)); explainer.append(explanation('怎么看', panel.how)); if (panel.id === 'q-corridor') explainer.append(rateCorridorGuide()); if (panel.id === 'p-ois') { const verdict = firstLayerReading(d); const row = explanation('第一层判定', verdict.text); row.className = `layer-verdict ${verdict.state}`; explainer.append(row); } explainer.append(explanation('本次变化', lastReading(panel, d)), explanation('不能据此认定', panel.mistake), formula(panel)); article.append(visual, explainer); section.append(article); chartViews.push(createChart(plot, panel, d)); }); root.append(section); });
   applyRange();
   // Charts mount in detached panels; wait for autoSize before setting the date window.
   requestAnimationFrame(() => requestAnimationFrame(applyRange));
@@ -331,7 +397,7 @@ function rateCorridorGuide() {
   ].forEach(([tone, name, audience, action, analogy]) => { const row = el('div', `corridor-row ${tone}`); row.append(el('span', 'corridor-dot'), el('div', 'corridor-copy')); row.lastChild.append(el('strong', '', name), el('small', '', `作用对象：${audience}`), el('span', '', action), el('em', '', analogy)); guide.append(row); });
   return guide;
 }
-function formula(panel) { const details = el('details', 'formula'); details.append(el('summary', '', '展开计算口径'), el('p', '', panel.id === 'q-level' ? '只在准备金与 ON RRP 具有相同观测日期时相加。' : panel.id === 'q-corridor' ? '下沿使用 FRED RRPONTSYAWARD，上沿使用 DPCREDIT，管理利率中间线使用 IORB，市场成交线使用 SOFR；四者均保留日频原始值，不做前向填充。色带只表达操作利率走廊，不参与 Q 数量计算。' : panel.id === 'q-buffer' ? '海绵差值 = 同一观测日 ON RRP − max（四周前 Fed 总资产 − 当前 Fed 总资产，0）。只使用共同日期。' : panel.id === 'g-spread' ? '(SOFR − IORB) × 100，单位为基点。' : panel.id === 'p-ois' ? '直接 OIS 中枢 =（3M + 6M + 1Y + 2Y）÷ 4；若直接数据不足，则使用 CME Term SOFR 代理中枢 =（1M + 3M + 6M + 12M）÷ 4。只使用各组四条曲线与 10Y 实际利率都有值的共同交易日；直接 OIS 新鲜且完整时优先。以第 21 个共同观测减第 1 个共同观测，得到 20 个交易日变化；两项变化都大于 0 才算 2/2 独立确认。' : panel.id === 'p-ois-steep' ? '短端 =（1Y − 1M）× 100，中段 =（10Y − 1Y）× 100，长端 =（30Y − 10Y）× 100，单位为基点；只在两个期限同日都有观测时计算，缺失日期不补值，与上图同一历史覆盖。' : panel.id === 'p-term-sofr' ? '代理路径中枢 =（1M + 3M + 6M + 12M CME Term SOFR）÷ 4，只在四个期限具有共同观测日时计算。' : panel.id === 'p-real' ? '当前值减 20 个有效交易日前的值。' : '原始频率保留；不对休市日或缺失日做前向填充。')); return details; }
+function formula(panel) { const details = el('details', 'formula'); details.append(el('summary', '', '展开计算口径'), el('p', '', panel.id === 'q-level' ? '只在准备金与 ON RRP 具有相同观测日期时相加。' : panel.id === 'q-corridor' ? '下沿使用 FRED RRPONTSYAWARD，上沿使用 DPCREDIT，管理利率中间线使用 IORB，市场成交线使用 SOFR；四者均保留日频原始值，不做前向填充。色带只表达操作利率走廊，不参与 Q 数量计算。' : panel.id === 'q-buffer' ? '海绵差值 = 同一观测日 ON RRP − max（四周前 Fed 总资产 − 当前 Fed 总资产，0）。只使用共同日期。' : panel.id === 'g-spread' ? '(SOFR − IORB) × 100，单位为基点。' : panel.id === 'p-ois' ? '直接 OIS 中枢 =（3M + 6M + 1Y + 2Y）÷ 4；若直接数据不足，则使用 CME Term SOFR 代理中枢 =（1M + 3M + 6M + 12M）÷ 4。只使用各组四条曲线与 10Y 实际利率都有值的共同交易日；直接 OIS 新鲜且完整时优先。以第 21 个共同观测减第 1 个共同观测，得到 20 个交易日变化；两项变化都大于 0 才算 2/2 独立确认。' : panel.id === 'p-ois-steep' ? '短端 =（1Y − 1M）× 100，中段 =（10Y − 1Y）× 100，长端 =（30Y − 10Y）× 100，单位为基点；只在两个期限同日都有观测时计算，缺失日期不补值，与上图同一历史覆盖。' : panel.id === 'p-term-sofr' ? '代理路径中枢 =（1M + 3M + 6M + 12M CME Term SOFR）÷ 4，只在四个期限具有共同观测日时计算。' : panel.id === 'p-real' ? '当前值减 20 个有效交易日前的值。' : panel.id === 'p-kalshi-fed' ? '每档 mid =（Yes 买价 + Yes 卖价）÷ 2；归一化概率 = mid ÷ 五档 mid 合计 × 100。历史曲线用 Kalshi 日线 bid/ask 收盘中值同法逐日归一化，只取五档都有报价的共同日。价差 >5¢ 或 24h 成交量 <1000 张标低流动性。': '原始频率保留；不对休市日或缺失日做前向填充。')); return details; }
 
 function applyRange() { const days = RANGE_DAYS[currentRange]; chartViews.forEach(view => { const all = view.created.flatMap(x => x.spec.data); if (!all.length) return; const end = new Date(`${all.map(p => p.time).sort().at(-1)}T00:00:00Z`); if (Number.isFinite(days)) { const start = new Date(end); start.setUTCDate(start.getUTCDate() - days); view.chart.timeScale().setVisibleRange({ from: start.toISOString().slice(0, 10), to: end.toISOString().slice(0, 10) }); } else view.chart.timeScale().fitContent(); }); }
 

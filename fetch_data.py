@@ -1691,6 +1691,137 @@ def tbill_structure(events, as_of: date):
                                                      "net_issuance_t": round(value / 1_000_000_000_000, 4)}
 
 
+KALSHI_API = "https://external-api-read.kalshi.com/trade-api/v2"
+KALSHI_BUCKETS = [
+    ("C26", "降息 >25bp"), ("C25", "降息 25bp"), ("H0", "维持不变"),
+    ("H25", "加息 25bp"), ("H26", "加息 >25bp"),
+]
+
+
+def _kalshi_get(path: str):
+    response = requests.get(
+        KALSHI_API + path, timeout=30,
+        headers={"User-Agent": "macro-dashboard daily snapshot"})
+    response.raise_for_status()
+    return response.json()
+
+
+def _kalshi_bucket(market: dict, key: str, label: str) -> dict:
+    bid = float(market.get("yes_bid_dollars") or 0)
+    ask = float(market.get("yes_ask_dollars") or 0)
+    volume_24h = float(market.get("volume_24h_fp") or 0)
+    return {
+        "key": key, "label": label, "ticker": market.get("ticker"),
+        "bid": bid, "ask": ask, "mid": round((bid + ask) / 2, 4),
+        "spread_cents": round((ask - bid) * 100, 1),
+        "volume": float(market.get("volume_fp") or 0),
+        "volume_24h": volume_24h,
+        "open_interest": float(market.get("open_interest_fp") or 0),
+        "low_liquidity": bool((ask - bid) > 0.05 or volume_24h < 1000),
+    }
+
+
+def fetch_kalshi_fed(previous_kalshi=None) -> dict:
+    """Kalshi KXFEDDECISION: next two FOMC meetings, five mutually exclusive
+    outcome buckets each. Probability = yes mid / sum of bucket mids
+    (normalised; raw mids kept alongside). Prices embed fees and a risk
+    premium, so this is a market-implied reading, not a true probability.
+    Daily candlestick history (bid/ask close mids, normalised per day) is
+    attached to the next meeting only. On failure the previous payload is
+    kept with status=cached and its original fetched_at, so the panel can
+    show staleness instead of silently reusing old values."""
+    try:
+        events = _kalshi_get(
+            "/events?series_ticker=KXFEDDECISION&status=open"
+            "&with_nested_markets=true&limit=20").get("events", [])
+        events = [e for e in events if e.get("strike_date")]
+        events.sort(key=lambda e: e["strike_date"])
+        now = datetime.now(timezone.utc)
+        meetings = []
+        for index, event in enumerate(events[:2]):
+            by_suffix = {}
+            for market in event.get("markets", []):
+                suffix = str(market.get("ticker", "")).rsplit("-", 1)[-1]
+                by_suffix[suffix] = market
+            buckets = [_kalshi_bucket(by_suffix[key], key, label)
+                       for key, label in KALSHI_BUCKETS if key in by_suffix]
+            if len(buckets) != len(KALSHI_BUCKETS):
+                raise RuntimeError(
+                    f"{event.get('event_ticker')}: expected 5 buckets, "
+                    f"got {len(buckets)}")
+            mid_sum = sum(b["mid"] for b in buckets)
+            if mid_sum <= 0:
+                raise RuntimeError(f"{event.get('event_ticker')}: mid sum 0")
+            for bucket in buckets:
+                bucket["prob"] = round(bucket["mid"] / mid_sum * 100, 2)
+            meeting = {
+                "event_ticker": event.get("event_ticker"),
+                "meeting_date": str(event["strike_date"])[:10],
+                "strike_time": event["strike_date"],
+                "mid_sum": round(mid_sum, 4),
+                "buckets": buckets,
+            }
+            if index == 0:
+                meeting["history"] = _kalshi_history(buckets, now)
+            meetings.append(meeting)
+        if not meetings:
+            raise RuntimeError("no open KXFEDDECISION events")
+        return {
+            "status": "ok", "message": None,
+            "fetched_at": now.isoformat(timespec="seconds"),
+            "series": "KXFEDDECISION",
+            "source": "Kalshi 公开市场数据 API（免登录只读）",
+            "source_url": "https://docs.kalshi.com/",
+            "settlement_source": "Federal Reserve（federalreserve.gov）",
+            "contract_terms_url":
+                "https://assets.kalshi.com/contract_terms/FEDDECISION.pdf",
+            "meetings": meetings,
+        }
+    except Exception as exc:  # keep prior values, visibly cached
+        if previous_kalshi and previous_kalshi.get("meetings"):
+            kept = dict(previous_kalshi)
+            kept["status"] = "cached"
+            kept["message"] = f"Kalshi 更新失败，沿用上期值：{exc}"
+            return kept
+        return {"status": "unavailable", "message": f"Kalshi 数据未接通：{exc}",
+                "fetched_at": None, "series": "KXFEDDECISION", "meetings": []}
+
+
+def _kalshi_history(buckets, now: datetime) -> dict:
+    """Daily normalised probability history from candlestick bid/ask closes.
+    Days missing any bucket are skipped, never filled."""
+    start_ts = int(now.timestamp()) - 200 * 86400
+    end_ts = int(now.timestamp())
+    per_bucket = {}
+    for bucket in buckets:
+        candles = _kalshi_get(
+            f"/series/KXFEDDECISION/markets/{bucket['ticker']}/candlesticks"
+            f"?start_ts={start_ts}&end_ts={end_ts}&period_interval=1440"
+        ).get("candlesticks", [])
+        mids = {}
+        for candle in candles:
+            bid = (candle.get("yes_bid") or {}).get("close_dollars")
+            ask = (candle.get("yes_ask") or {}).get("close_dollars")
+            if bid is None or ask is None:
+                continue
+            day = datetime.fromtimestamp(
+                candle["end_period_ts"], timezone.utc).date().isoformat()
+            mids[day] = (float(bid) + float(ask)) / 2
+        per_bucket[bucket["key"]] = mids
+    common = sorted(set.intersection(
+        *[set(mids) for mids in per_bucket.values()])) if per_bucket else []
+    history = {key: [] for key in per_bucket}
+    for day in common:
+        total = sum(per_bucket[key][day] for key in per_bucket)
+        if total <= 0:
+            continue
+        for key in per_bucket:
+            history[key].append(
+                {"time": day,
+                 "value": round(per_bucket[key][day] / total * 100, 2)})
+    return history
+
+
 def build_liquidity_pqg(series, repo, tbill_events, end: date):
     """Create the eight weekly PQG rows, keeping unavailable inputs visibly unavailable."""
     weeks = []
@@ -2223,6 +2354,8 @@ def main():
         print(f"::error::Stale liquidity series: {violation}")
 
     liquidity_weeks = build_liquidity_pqg(liquidity_series, repo_series, tbill_events, end - timedelta(days=1))
+    kalshi_fed = fetch_kalshi_fed(
+        previous.get("liquidity_pqg", {}).get("kalshi_fed"))
     good = sum(s["status"] == "ok" for s in series.values())
     if not good:
         raise RuntimeError("All sources failed; original data.json left untouched")
@@ -2236,6 +2369,7 @@ def main():
                    "as_of": liquidity_weeks[-1]["as_of"] if liquidity_weeks else None,
                    "weeks": liquidity_weeks, "series": liquidity_series, "repo_series": repo_series,
                    "tbill_events": tbill_events,
+                   "kalshi_fed": kalshi_fed,
                    "methodology": {
                        "weekly_selection": "日度优先周五、其次周四；H.4.1 使用周三发布值",
                        "ois": "MacroMicro 展示即期起息 OIS 各期限；CME SR3 另行推导 1Y1Y SOFR 远期代理，两者不混用",
