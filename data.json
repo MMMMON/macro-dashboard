@@ -11820,7 +11820,7 @@
         },
         {
           "time": "2026-12-29",
-          "value": 78.709999
+          "value": 78.389999
         }
       ]
     },
@@ -14855,10 +14855,10 @@
       "source_url": "https://finance.yahoo.com/quote/QQQ/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "ok",
+      "status": "cached",
       "stale": false,
       "last_date": "2026-12-29",
-      "message": null,
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2024-01-02",
@@ -17876,10 +17876,10 @@
       "source_url": "https://finance.yahoo.com/quote/SOXX/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "ok",
+      "status": "cached",
       "stale": false,
       "last_date": "2026-12-29",
-      "message": null,
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2024-01-02",
@@ -23912,7 +23912,7 @@
         },
         {
           "time": "2026-12-29",
-          "value": 3554.5
+          "value": 3551.300049
         }
       ]
     },
@@ -29962,7 +29962,7 @@
         },
         {
           "time": "2026-12-29",
-          "value": 41.360001
+          "value": 41.25
         }
       ]
     },
@@ -36012,7 +36012,7 @@
         },
         {
           "time": "2026-12-29",
-          "value": 106.772003
+          "value": 106.764999
         }
       ]
     },
@@ -36026,10 +36026,10 @@
       "source_url": "https://finance.yahoo.com/quote/AAPL/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "ok",
+      "status": "cached",
       "stale": false,
       "last_date": "2026-12-29",
-      "message": null,
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2024-01-02",
@@ -39047,10 +39047,10 @@
       "source_url": "https://finance.yahoo.com/quote/MSFT/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "ok",
+      "status": "cached",
       "stale": false,
       "last_date": "2026-12-29",
-      "message": null,
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2024-01-02",
@@ -42068,10 +42068,10 @@
       "source_url": "https://finance.yahoo.com/quote/NVDA/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "ok",
+      "status": "cached",
       "stale": false,
       "last_date": "2026-12-29",
-      "message": null,
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2024-01-02",
@@ -45089,10 +45089,10 @@
       "source_url": "https://finance.yahoo.com/quote/AMZN/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "ok",
+      "status": "cached",
       "stale": false,
       "last_date": "2026-12-29",
-      "message": null,
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2024-01-02",
@@ -48110,10 +48110,10 @@
       "source_url": "https://finance.yahoo.com/quote/GOOGL/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "ok",
+      "status": "cached",
       "stale": false,
       "last_date": "2026-12-29",
-      "message": null,
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2024-01-02",
@@ -51131,10 +51131,10 @@
       "source_url": "https://finance.yahoo.com/quote/META/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "ok",
+      "status": "cached",
       "stale": false,
       "last_date": "2026-12-29",
-      "message": null,
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2024-01-02",
@@ -54152,10 +54152,10 @@
       "source_url": "https://finance.yahoo.com/quote/TSLA/",
       "note": "日线复权收盘",
       "stale_business_days": 1,
-      "status": "ok",
+      "status": "cached",
       "stale": false,
       "last_date": "2026-12-29",
-      "message": null,
+      "message": "上游返回不完整，保留上次有效数据",
       "data": [
         {
           "time": "2024-01-02",
@@ -110854,7 +110854,7 @@
         },
         {
           "time": "2026-12-29",
-          "value": 0.011638
+          "value": 0.011607
         }
       ]
     },
@@ -137279,7 +137279,7 @@
         },
         {
           "time": "2026-12-29",
-          "value": 0.178104
+          "value": 0.17824
         }
       ]
     },
@@ -311639,7 +311639,7 @@
     "kalshi_fed": {
       "status": "ok",
       "message": null,
-      "fetched_at": "2026-12-30T01:28:04+00:00",
+      "fetched_at": "2026-12-30T02:06:23+00:00",
       "series": "KXFEDDECISION",
       "source": "Kalshi 公开市场数据 API（免登录只读）",
       "source_url": "https://docs.kalshi.com/",
@@ -311675,7 +311675,7 @@
               "mid": 0.005,
               "spread_cents": 1.0,
               "volume": 1014953.74,
-              "volume_24h": 23335.24,
+              "volume_24h": 21939.53,
               "open_interest": 927166.3,
               "low_liquidity": false,
               "prob": 0.49
@@ -311688,9 +311688,9 @@
               "ask": 0.14,
               "mid": 0.135,
               "spread_cents": 1.0,
-              "volume": 2106385.57,
-              "volume_24h": 196114.0,
-              "open_interest": 1074879.63,
+              "volume": 2112769.53,
+              "volume_24h": 201201.78,
+              "open_interest": 1081237.49,
               "low_liquidity": false,
               "prob": 13.17
             },
@@ -314991,9 +314991,9 @@
               "mid": 0.005,
               "spread_cents": 1.0,
               "volume": 24372.47,
-              "volume_24h": 0.0,
+              "volume_24h": 1028.71,
               "open_interest": 17694.83,
-              "low_liquidity": true,
+              "low_liquidity": false,
               "prob": 0.48
             },
             {
@@ -315005,7 +315005,7 @@
               "mid": 0.035,
               "spread_cents": 1.0,
               "volume": 83297.97,
-              "volume_24h": 2285.23,
+              "volume_24h": 2630.31,
               "open_interest": 61192.4,
               "low_liquidity": false,
               "prob": 3.35
@@ -315018,9 +315018,9 @@
               "ask": 0.35,
               "mid": 0.345,
               "spread_cents": 1.0,
-              "volume": 77374.06,
-              "volume_24h": 1824.85,
-              "open_interest": 54291.2,
+              "volume": 77379.52,
+              "volume_24h": 1330.31,
+              "open_interest": 54296.66,
               "low_liquidity": false,
               "prob": 33.01
             },
@@ -315032,9 +315032,9 @@
               "ask": 0.65,
               "mid": 0.645,
               "spread_cents": 1.0,
-              "volume": 119423.7,
-              "volume_24h": 1785.93,
-              "open_interest": 82748.92,
+              "volume": 119490.14,
+              "volume_24h": 1852.37,
+              "open_interest": 82815.36,
               "low_liquidity": false,
               "prob": 61.72
             },
@@ -315063,5 +315063,5 @@
       "tbill": "近 14 个日历日净发行≥500 亿美元为强虹吸"
     }
   },
-  "generated_at": "2026-12-30T01:28:05+00:00"
+  "generated_at": "2026-12-30T02:06:24+00:00"
 }
