@@ -27,9 +27,13 @@ concurrency:
 jobs:
   gate:
     # 防重复（2026-12-15 免费额度结构优化）：schedule 触发时若本工作流
-    # 50 分钟内已成功跑过（Muse 点火或另一档 schedule），整轮跳过，
+    # 6.5 小时内已成功跑过（Muse 点火或另一档 schedule），整轮跳过，
     # 避免重复全量抓取+提交（提交触发 Pages 构建，500/月上限）。
     # 手动/Muse 点火不受影响；主保障失败时最近成功较旧，备份照常跑。
+    # 2027-01-02 窗口由 50 分钟放宽：GH schedule 实测延迟数小时才触发
+    # （如 14:30 档 20:51Z 才跑），50 分钟 gate 覆盖不到，重复轮照样提交
+    # 抖动数据触发 Pages 构建（近 30 天 435/500）。新窗口小于相邻合法
+    # 周期间隔，跳过的只可能是重复轮，时效不受影响。
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -46,8 +50,8 @@ jobs:
           if [ -n "$last" ]; then
             age=$(( $(date +%s) - $(date -d "$last" +%s) ))
             echo "last success $last (${age}s ago)"
-            if [ "$age" -lt 3000 ]; then
-              echo "recent success within 50min; skipping duplicate schedule run"
+            if [ "$age" -lt 23400 ]; then
+              echo "recent success within 6.5 小时; skipping duplicate schedule run"
               echo "proceed=false" >> "$GITHUB_OUTPUT"; exit 0
             fi
           fi
