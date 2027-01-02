@@ -90,3 +90,21 @@ jobs:
           git commit -m "data: refresh Rate Atlas"
           git pull --rebase origin "$DEFAULT_BRANCH"
           git push origin "HEAD:$DEFAULT_BRANCH"
+      # 直传部署（2027-01-02 用户选定改直传；Pages 构建近30天435/500）：
+      # CF_PAGES_DEPLOY_TOKEN 未就绪时警告跳过，过渡期仍靠 Git 构建发布；
+      # 窄令牌就绪并断开 Git 关联后，本步为唯一发布路径，失败即红字显形。
+      - name: Deploy macro-dashboard to Cloudflare Pages (direct upload)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_PAGES_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: '95952ddfa626ff1d076fdf5949af3cff'
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::warning::CF_PAGES_DEPLOY_TOKEN secret not set; direct-upload deploy skipped (transition: Git build still publishes)."
+            exit 0
+          fi
+          git fetch origin main
+          git reset --hard origin/main
+          npm ci
+          npm run build
+          npx --yes wrangler@4.135.0 pages deploy public --project-name=macro-dashboard --branch=main --commit-hash="$(git rev-parse HEAD)"
